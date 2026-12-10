@@ -22,8 +22,15 @@ enum DuplicateItemDetector {
         return (words.dropLast() + [singular(last)]).joined(separator: " ")
     }
 
+    /// Plurals whose singular ends in "-ie" rather than "-y".
+    private static let ieWords: Set<String> = [
+        "pies", "cookies", "brownies", "veggies", "smoothies", "goodies", "hoagies",
+        "birdies", "rookies", "sweeties", "zombies", "movies", "calories",
+    ]
+
     static func singular(_ word: String) -> String {
         guard word.count > 3 else { return word }
+        if ieWords.contains(word) { return String(word.dropLast()) }
         if word.hasSuffix("ies") { return String(word.dropLast(3)) + "y" }
         if word.hasSuffix("oes") { return String(word.dropLast(2)) }
         for ending in ["ches", "shes", "sses", "xes", "zes"] where word.hasSuffix(ending) {

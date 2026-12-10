@@ -23,6 +23,8 @@ struct PurchaseHistoryEntry: Codable, Equatable, Identifiable, Sendable {
 /// here leaves the device except inside a backup the user exports.
 final class PurchaseHistoryStore: @unchecked Sendable {
     static let maxEntries = 300
+    /// Checking an item off again within this window (un-check, re-check) is one purchase.
+    static let repeatCheckWindow: TimeInterval = 10 * 60
     static let shared = PurchaseHistoryStore(fileURL: PurchaseHistoryStore.defaultFileURL)
 
     static var defaultFileURL: URL {
@@ -72,7 +74,9 @@ final class PurchaseHistoryStore: @unchecked Sendable {
                 entries[index].storeId = storeId
                 entries[index].quantityValue = quantityValue
                 entries[index].quantityText = quantityText
-                entries[index].purchaseCount += 1
+                if date.timeIntervalSince(entries[index].lastPurchasedAt) > Self.repeatCheckWindow {
+                    entries[index].purchaseCount += 1
+                }
                 entries[index].lastPurchasedAt = max(entries[index].lastPurchasedAt, date)
             } else {
                 entries.append(

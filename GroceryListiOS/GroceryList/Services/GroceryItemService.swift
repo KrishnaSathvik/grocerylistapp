@@ -131,7 +131,11 @@ enum GroceryItemService {
     }
 
     @discardableResult
-    static func toggleComplete(_ item: GroceryItem, context: ModelContext) -> Bool {
+    static func toggleComplete(
+        _ item: GroceryItem,
+        context: ModelContext,
+        historyStore: PurchaseHistoryStore = .shared
+    ) -> Bool {
         item.isCompleted.toggle()
         item.completedAt = item.isCompleted ? .now : nil
         if let list = item.list {
@@ -139,7 +143,7 @@ enum GroceryItemService {
         }
         let saved = PersistenceService.save(context: context, operation: "toggle item completion")
         if saved, item.isCompleted {
-            PurchaseHistoryStore.shared.recordPurchase(
+            historyStore.recordPurchase(
                 name: item.name,
                 categoryId: item.categoryId,
                 storeId: item.storeId,

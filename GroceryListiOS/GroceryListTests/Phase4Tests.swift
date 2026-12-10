@@ -42,6 +42,8 @@ final class Phase4Tests: XCTestCase {
         XCTAssertEqual(DuplicateItemDetector.matchKey(for: "Tomatoes"), "tomato")
         XCTAssertEqual(DuplicateItemDetector.matchKey(for: "eggs"), "egg")
         XCTAssertEqual(DuplicateItemDetector.matchKey(for: "Berries"), "berry")
+        XCTAssertEqual(DuplicateItemDetector.matchKey(for: "cookies"), DuplicateItemDetector.matchKey(for: "cookie"))
+        XCTAssertEqual(DuplicateItemDetector.matchKey(for: "pies"), "pie")
         XCTAssertEqual(DuplicateItemDetector.matchKey(for: "peaches"), "peach")
         XCTAssertEqual(DuplicateItemDetector.matchKey(for: "Swiss  cheese"), "swiss cheese")
         XCTAssertEqual(DuplicateItemDetector.matchKey(for: "hummus"), "hummus")
@@ -53,7 +55,7 @@ final class Phase4Tests: XCTestCase {
         let list = try XCTUnwrap(GroceryListService.createList(name: "Dupes", context: context))
         GroceryItemService.addItems(name: "milk, eggs", to: list, context: context)
         let eggs = try XCTUnwrap(list.items.first { $0.name.lowercased() == "eggs" })
-        GroceryItemService.toggleComplete(eggs, context: context)
+        GroceryItemService.toggleComplete(eggs, context: context, historyStore: makeHistoryStore().0)
 
         let check = DuplicateItemDetector.duplicates(forInput: "Milk, egg, bread", in: list, context: context)
         XCTAssertEqual(check.matches.map(\.matchKey), ["milk"], "picked-up eggs are not a duplicate")
@@ -178,5 +180,40 @@ final class Phase4Tests: XCTestCase {
         XCTAssertEqual(item.storeId, "ravis-corner")
         XCTAssertEqual(item.quantityText, "400 g")
         XCTAssertFalse(item.isCompleted)
+    }
+
+    func testRecheckingSoonIsOnePurchase() {
+        let (store, url) = makeHistoryStore()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let start = Date(timeIntervalSince1970: 10_000)
+        store.recordPurchase(name: "milk", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil, at: start)
+        store.recordPurchase(name: "milk", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil,
+                             at: start.addingTimeInterval(60))
+        XCTAssertEqual(store.entries.first?.purchaseCount, 1)
+    }
+
+    func testCheckOffRecordsIntoGivenStore() throws {
+        let (store, url) = makeHistoryStore()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let list = try XCTUnwrap(GroceryListService.createList(name: "History", context: context))
+        let item = try XCTUnwrap(GroceryItemService.addItems(name: "bananas", to: list, context: context).first)
+        GroceryItemService.toggleComplete(item, context: context, historyStore: store)
+        XCTAssertEqual(store.entries.map(\.matchKey), ["banana"])
+    }
+
+    func testRestorePreviewCountsNewHistory() throws {
+        let (source, sourceURL) = makeHistoryStore()
+        let (target, targetURL) = makeHistoryStore()
+        defer {
+            try? FileManager.default.removeItem(at: sourceURL)
+            try? FileManager.default.removeItem(at: targetURL)
+        }
+        source.recordPurchase(name: "rice", categoryId: "pantry", storeId: nil, quantityValue: nil, quantityText: nil)
+        let backup = try BackupService.makeBackup(context: context, historyStore: source)
+        // Same device: lists already exist, but the history is new to `target`.
+        let summary = BackupService.restore(backup, context: context, historyStore: target)
+        XCTAssertEqual(summary.historyEntriesAdded, 1)
+        XCTAssertFalse(summary.isEmpty)
+        XCTAssertEqual(target.entries.map(\.matchKey), ["rice"])
     }
 }

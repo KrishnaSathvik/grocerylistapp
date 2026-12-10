@@ -202,6 +202,9 @@ struct MyListsView: View {
 
 private struct ListDetailRoute: View {
     @State private var listId: UUID
+    /// Owned here so typed text, search and selection survive parent redraws
+    /// (`ListDetailView(list:)` would make a new view model on every init).
+    @State private var viewModel = ListDetailViewModel()
     let lists: [GroceryList]
 
     init(listId: UUID, lists: [GroceryList]) {
@@ -211,8 +214,9 @@ private struct ListDetailRoute: View {
 
     var body: some View {
         if let list = lists.first(where: { $0.id == listId }) {
-            ListDetailView(list: list) { newListId in
+            ListDetailView(list: list, viewModel: viewModel) { newListId in
                 listId = newListId
+                viewModel = ListDetailViewModel()
             }
             .id(listId)
         }

@@ -28,7 +28,7 @@ struct ListDetailView: View {
     @State private var showDeleteListAlert = false
     @State private var showRecentItems = false
     /// Two footnote lines; scales with Dynamic Type.
-    @ScaledMetric(relativeTo: .footnote) private var quickAddSlotHeight: CGFloat = 36
+    @ScaledMetric(relativeTo: .footnote) private var quickAddSlotHeight: CGFloat = 42
 
     init(list: GroceryList, viewModel: ListDetailViewModel, onSwitchList: ((UUID) -> Void)? = nil) {
         self.list = list
@@ -49,7 +49,10 @@ struct ListDetailView: View {
                         lists: allLists,
                         canClearCompleted: !completedItems.isEmpty,
                         showCompletedItems: viewModel.showCompletedItems,
-                        onBack: { dismiss() },
+                        onBack: {
+                            endTransientModes()
+                            dismiss()
+                        },
                         onSelectList: switchToList,
                         onShareList: { showShareSheet = true },
                         onRenameList: { showRenameSheet = true },
@@ -175,11 +178,7 @@ struct ListDetailView: View {
         .onAppear {
             ActiveListResolver.setActive(list)
         }
-        .onDisappear {
-            viewModel.exitSelectionMode()
-            viewModel.exitReorderMode()
-            viewModel.endSearch()
-        }
+
         .toolbar(.hidden, for: .navigationBar)
         .adaptiveSheet(isPresented: $showShareSheet) {
             ShareListSheet(list: list)
@@ -299,8 +298,17 @@ struct ListDetailView: View {
         list.items.filter { !$0.isArchived }.isEmpty
     }
 
+    /// Search, selection and reorder end when leaving the list (not on `onDisappear`,
+    /// which also fires when the edit-item cover is shown over the list).
+    private func endTransientModes() {
+        viewModel.exitSelectionMode()
+        viewModel.exitReorderMode()
+        viewModel.endSearch()
+    }
+
     private func switchToList(_ target: GroceryList) {
         guard target.id != list.id else { return }
+        endTransientModes()
         ActiveListResolver.setActive(target)
         onSwitchList?(target.id)
     }
@@ -387,6 +395,10 @@ private struct ListSearchBar: View {
                     .submitLabel(.search)
                     .autocorrectionDisabled()
                     .focused(focus)
+                    .onAppear {
+                        // The field doesn't exist yet when the search button sets focus.
+                        DispatchQueue.main.async { focus.wrappedValue = true }
+                    }
 
                 if !text.isEmpty {
                     Button {

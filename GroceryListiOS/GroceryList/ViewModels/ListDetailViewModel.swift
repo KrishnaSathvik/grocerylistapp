@@ -71,7 +71,8 @@ final class ListDetailViewModel {
         guard !created.isEmpty else { return }
         draftText = ""
         HapticsService.add()
-        if let message = QuickAddFeedback.toastMessage(forAddedCount: created.count) {
+        // Keep a pending Undo visible; VoiceOver still hears what was added.
+        if let message = QuickAddFeedback.toastMessage(forAddedCount: created.count), undoSnapshots.isEmpty {
             showInfoToast(message)
         }
         QuickAddFeedback.announce(created.map(\.name))
@@ -81,7 +82,8 @@ final class ListDetailViewModel {
         let created = GroceryItemService.addFromHistory(entries, to: list, context: context)
         guard !created.isEmpty else { return }
         HapticsService.add()
-        if let message = QuickAddFeedback.toastMessage(forAddedCount: created.count) {
+        // Keep a pending Undo visible; VoiceOver still hears what was added.
+        if let message = QuickAddFeedback.toastMessage(forAddedCount: created.count), undoSnapshots.isEmpty {
             showInfoToast(message)
         }
         QuickAddFeedback.announce(created.map(\.name))

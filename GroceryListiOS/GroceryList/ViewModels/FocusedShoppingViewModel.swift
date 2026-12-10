@@ -72,7 +72,8 @@ final class FocusedShoppingViewModel {
         guard !created.isEmpty else { return }
         draftText = ""
         HapticsService.add()
-        if let message = QuickAddFeedback.toastMessage(forAddedCount: created.count) {
+        // Keep a pending Undo visible; VoiceOver still hears what was added.
+        if let message = QuickAddFeedback.toastMessage(forAddedCount: created.count), undoSnapshot == nil {
             showInfoToast(message)
         }
         QuickAddFeedback.announce(created.map(\.name))
