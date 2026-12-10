@@ -60,6 +60,30 @@ enum CategoryService {
         "#D4889A", "#8B6F8E", "#7A8B6F", "#B08968", "#6B7D8E", "#A0855B",
     ]
 
+    enum AddCategoryResult: Equatable {
+        case added(CategoryInfo)
+        case duplicate(existingLabel: String)
+        case invalid
+    }
+
+    /// Adds a custom category, reporting duplicates (of built-in or custom categories,
+    /// by id or by name) instead of silently returning the existing one (U-6).
+    static func addCustomCategoryResult(label rawLabel: String, emoji: String, color: String) -> AddCategoryResult {
+        let label = rawLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !label.isEmpty else { return .invalid }
+
+        let id = slugify(label)
+        guard !id.isEmpty else { return .invalid }
+
+        let lowered = label.lowercased()
+        if let existing = allCategories().first(where: { $0.id == id || $0.label.lowercased() == lowered }) {
+            return .duplicate(existingLabel: existing.label)
+        }
+
+        guard let info = addCustomCategory(label: label, emoji: emoji, color: color) else { return .invalid }
+        return .added(info)
+    }
+
     @discardableResult
     static func addCustomCategory(label rawLabel: String, emoji: String, color: String) -> CategoryInfo? {
         let label = rawLabel.trimmingCharacters(in: .whitespacesAndNewlines)

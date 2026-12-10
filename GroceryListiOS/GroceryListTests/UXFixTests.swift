@@ -72,4 +72,27 @@ final class UXFixTests: XCTestCase {
             XCTAssertNotEqual(ink, text, "banner text must contrast with its background in \(style.rawValue)")
         }
     }
+
+    // MARK: U-6 duplicate custom category
+
+    func testDuplicateCustomCategoryIsReported() {
+        let saved = AppSettings.customCategories
+        let savedOrder = AppSettings.categoryOrder
+        defer {
+            AppSettings.customCategories = saved
+            AppSettings.categoryOrder = savedOrder
+        }
+
+        let builtIn = CategoryService.addCustomCategoryResult(label: "Dairy", emoji: "cart", color: "#123456")
+        guard case .duplicate = builtIn else { return XCTFail("Built-in category name should be a duplicate") }
+
+        let name = "Test Pantry \(UUID().uuidString.prefix(6))"
+        guard case .added = CategoryService.addCustomCategoryResult(label: name, emoji: "cart", color: "#123456") else {
+            return XCTFail("Expected first add to succeed")
+        }
+        guard case .duplicate = CategoryService.addCustomCategoryResult(label: name.uppercased(), emoji: "cart", color: "#123456") else {
+            return XCTFail("Second add should be reported as duplicate")
+        }
+        XCTAssertEqual(CategoryService.addCustomCategoryResult(label: "!!!", emoji: "cart", color: "#123456"), .invalid)
+    }
 }

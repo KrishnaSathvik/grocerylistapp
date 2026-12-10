@@ -6,6 +6,7 @@ struct AddCustomCategorySheet: View {
     @State private var categoryName = ""
     @State private var selectedSymbol = CustomCategoryIconOptions.symbols[0].name
     @State private var selectedColor = CategoryService.customCategoryColorOptions[0]
+    @State private var errorMessage: String?
     @FocusState private var isFocused: Bool
 
     private var trimmed: String {
@@ -27,6 +28,7 @@ struct AddCustomCategorySheet: View {
                             .font(AppTypography.metadata.weight(.semibold))
                             .foregroundStyle(AppColors.inkSecondary)
                         TextField("e.g. Asian Pantry", text: $categoryName)
+                            .onChange(of: categoryName) { _, _ in errorMessage = nil }
                             .font(AppTypography.itemTitle)
                             .focused($isFocused)
                             .padding(14)
@@ -89,6 +91,12 @@ struct AddCustomCategorySheet: View {
                     Text("Custom categories appear in your Categories tab and can be assigned to items.")
                         .font(AppTypography.metadata)
                         .foregroundStyle(AppColors.inkSecondary)
+
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .font(AppTypography.metadata.weight(.semibold))
+                            .foregroundStyle(AppColors.accentDestructive)
+                    }
 
                     Button("Add Category", action: addCategory)
                         .buttonStyle(PrimaryButtonStyle())
@@ -174,8 +182,16 @@ struct AddCustomCategorySheet: View {
     }
 
     private func addCategory() {
-        guard CategoryService.addCustomCategory(label: trimmed, emoji: selectedSymbol, color: selectedColor) != nil else { return }
-        HapticsService.add()
-        dismiss()
+        errorMessage = nil
+        switch CategoryService.addCustomCategoryResult(label: trimmed, emoji: selectedSymbol, color: selectedColor) {
+        case .added:
+            HapticsService.add()
+            dismiss()
+        case .duplicate(let existingLabel):
+            errorMessage = "“\(existingLabel)” already exists."
+            HapticsService.selection()
+        case .invalid:
+            errorMessage = "Use at least one letter or number in the name."
+        }
     }
 }

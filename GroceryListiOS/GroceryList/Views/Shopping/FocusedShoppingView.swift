@@ -375,6 +375,9 @@ struct FocusedShoppingListContent: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Picked up, \(completedItems.count) items")
+                .accessibilityValue(viewModel.isPickedUpExpanded ? "expanded" : "collapsed")
+                .accessibilityHint("Double tap to \(viewModel.isPickedUpExpanded ? "collapse" : "expand")")
             }
         }
     }

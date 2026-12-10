@@ -178,15 +178,11 @@ struct MyListsView: View {
 
     @ViewBuilder
     private func listContextMenu(for list: GroceryList) -> some View {
+        // One entry: "Rename" and "Change Color & Icon" opened the same sheet (U-8).
         Button {
             sheetMode = .edit(list)
         } label: {
-            Label("Rename", systemImage: "pencil")
-        }
-        Button {
-            sheetMode = .edit(list)
-        } label: {
-            Label("Change Color & Icon", systemImage: "paintpalette")
+            Label("Edit Name & Icon", systemImage: "pencil")
         }
         Button {
             if let duplicate = GroceryListService.duplicateList(list, context: modelContext) {

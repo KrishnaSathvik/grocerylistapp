@@ -174,18 +174,25 @@ struct EditItemSheet: View {
         return category
     }
 
-    private var showsThumbnail: Bool {
-        ItemAssetResolver.bundledAssetName(
+    /// Follows the draft: after a rename the saved product photo no longer applies,
+    /// so it is only reused while the name is unchanged (U-4).
+    private var previewAssetName: String? {
+        let nameUnchanged = trimmedName.caseInsensitiveCompare(item.name) == .orderedSame
+        return ItemAssetResolver.bundledAssetName(
             itemName: draft.name,
             categoryId: draft.categoryId,
-            storedAssetName: item.imageAssetName
-        ) != nil
+            storedAssetName: nameUnchanged ? item.imageAssetName : nil
+        )
+    }
+
+    private var showsThumbnail: Bool {
+        previewAssetName != nil
     }
 
     private var itemPreview: some View {
         HStack(alignment: .center, spacing: 14) {
             if showsThumbnail {
-                ItemThumbnailView(item: item, size: 52)
+                ProductThumbnailView(assetName: previewAssetName, size: 52)
             } else {
                 CategoryIconView(
                     categoryId: draft.categoryId,
