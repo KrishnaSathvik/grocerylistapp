@@ -127,4 +127,15 @@ final class UXFixTests: XCTestCase {
         let ordered = list.items.filter { !$0.isCompleted }.sorted { $0.sortOrder < $1.sortOrder }.map(\.name)
         XCTAssertEqual(ordered.first, "carrots")
     }
+
+    // MARK: Review follow-up: corrected categories survive a rename
+
+    func testCorrectedCategoryIsNotTreatedAsAutomatic() {
+        let item = GroceryItem(name: "oat milk", normalizedName: "oat milk", categoryId: "beverages")
+        let rule = CategoryLearningRule(normalizedItemName: "oat milk", categoryId: "beverages")
+        XCTAssertFalse(GroceryItemService.categoryIsAutomatic(item, learningRules: [rule]))
+
+        let untouched = GroceryItem(name: "misc thing", categoryId: "misc")
+        XCTAssertTrue(GroceryItemService.categoryIsAutomatic(untouched, learningRules: []))
+    }
 }

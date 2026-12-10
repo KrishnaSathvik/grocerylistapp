@@ -222,13 +222,13 @@ enum BackupService {
     @MainActor
     @discardableResult
     static func restore(_ backup: GroceriesBackup, context: ModelContext) -> RestoreSummary {
-        let plan = plan(backup, context: context)
+        let restorePlan = plan(backup, context: context)
         let existingItemIds = Set(((try? context.fetch(FetchDescriptor<GroceryItem>())) ?? []).map(\.id))
         let existingLists = (try? context.fetch(FetchDescriptor<GroceryList>())) ?? []
         var nextListOrder = (existingLists.map(\.sortOrder).max() ?? -1) + 1
         var usedItemIds = existingItemIds
 
-        for entry in plan.listsToAdd {
+        for entry in restorePlan.listsToAdd {
             let list = GroceryList(
                 id: entry.id,
                 name: entry.name,
@@ -269,7 +269,7 @@ enum BackupService {
             }
         }
 
-        for store in plan.storesToAdd {
+        for store in restorePlan.storesToAdd {
             context.insert(
                 GroceryStore(
                     id: store.id,
@@ -283,11 +283,11 @@ enum BackupService {
             )
         }
 
-        for store in plan.storesToAdd {
+        for store in restorePlan.storesToAdd {
             StoreLabelRegistry.register(id: store.id, label: store.label)
         }
 
-        for rule in plan.rulesToAdd {
+        for rule in restorePlan.rulesToAdd {
             context.insert(
                 CategoryLearningRule(
                     normalizedItemName: rule.normalizedItemName,
@@ -298,17 +298,17 @@ enum BackupService {
             )
         }
 
-        if !plan.categoriesToAdd.isEmpty {
-            AppSettings.customCategories = AppSettings.customCategories + plan.categoriesToAdd
+        if !restorePlan.categoriesToAdd.isEmpty {
+            AppSettings.customCategories = AppSettings.customCategories + restorePlan.categoriesToAdd
             var order = AppSettings.categoryOrder
-            for category in plan.categoriesToAdd where !order.contains(category.id) {
+            for category in restorePlan.categoriesToAdd where !order.contains(category.id) {
                 order.append(category.id)
             }
             AppSettings.categoryOrder = order
         }
 
         PersistenceService.save(context: context, operation: "restore backup")
-        return plan.summary
+        return restorePlan.summary
     }
 
     private struct Plan {

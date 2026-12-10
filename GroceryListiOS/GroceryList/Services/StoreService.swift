@@ -34,9 +34,6 @@ enum StoreService {
                 )
             }
         }
-        StoreLabelRegistry.update(
-            Dictionary(persisted.map { ($0.id, $0.label) }, uniquingKeysWith: { first, _ in first })
-        )
         return persisted.map {
             StoreInfo(
                 id: $0.id,

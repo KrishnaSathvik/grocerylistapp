@@ -224,7 +224,8 @@ enum ListCodec {
             let path = url.path
             if path.hasPrefix(shortSharePathPrefix) {
                 let id = String(path.dropFirst(shortSharePathPrefix.count))
-                return isValidShortId(id) ? id : nil
+                if isValidShortId(id) { return id }
+                // "…/s/<id>/" or "…/s/<id> thanks!": fall through to the text scan below.
             }
         }
 

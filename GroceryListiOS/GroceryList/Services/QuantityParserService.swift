@@ -15,19 +15,23 @@ enum QuantityParserService {
 
         let units = Self.unitPattern
         let fraction = #"(?:\d+\s+)?\d+\s*/\s*\d+|\d*\.\d+|[½¼¾⅓⅔⅛]"#
+        // Built ahead of the array literal so the type checker isn't handed one huge expression.
+        let fractionUnitPattern: String = "^(" + fraction + #")\s*("# + units + #")\s+(.+)$"#
+        let numberUnitPattern: String = #"^(\d+(?:\.\d+)?)\s*("# + units + #")\s+(.+)$"#
+        let fractionOnlyPattern: String = "^(" + fraction + #")\s+(.+)$"#
         let patterns: [(String, ([String]) -> Result?)] = [
             (#"^(\d+)\s*[xX]\s+(.+)$"#, { mapIntegerQty(qty: $0[0], text: $0[1], allowed: 1...9999) }),
             (#"^[xX](\d+)\s+(.+)$"#, { mapIntegerQty(qty: $0[0], text: $0[1], allowed: 1...9999) }),
             (#"^(.+?)\s+[xX](\d+)$"#, { mapIntegerQty(qty: $0[1], text: $0[0], allowed: 1...9999) }),
             (#"(?i)^(.+?)\s+qty\s+(\d+)$"#, { mapIntegerQty(qty: $0[1], text: $0[0], allowed: 1...9999) }),
             // "1/2 lb ham", "1 1/2 lb beef", "½ gallon milk", "0.5 kg rice"
-            ("^(" + fraction + #")\s*("# + units + #")\s+(.+)$"#, mapFractionUnitQty),
+            (fractionUnitPattern, mapFractionUnitQty),
             // "500g rice", "2lb chicken"
             (#"^(\d+(?:\.\d+)?)(g|kg|oz|ml|l|lb|lbs)\s+(.+)$"#, mapAttachedUnitQty),
             // "2 lb chicken", "1 dozen eggs", "3 bunches cilantro"
-            (#"^(\d+(?:\.\d+)?)\s*("# + units + #")\s+(.+)$"#, mapUnitQty),
+            (numberUnitPattern, mapUnitQty),
             // "1/2 onion"
-            ("^(" + fraction + #")\s+(.+)$"#, mapFractionOnly),
+            (fractionOnlyPattern, mapFractionOnly),
             // "2 milk", "1 milk" (a leading 1 is a quantity, not part of the name)
             (#"^(\d+)\s+(.+)$"#, { mapIntegerQty(qty: $0[0], text: $0[1], allowed: 1...99) }),
             // "milk 2" — but not "pampers size 3" or "formula stage 2"

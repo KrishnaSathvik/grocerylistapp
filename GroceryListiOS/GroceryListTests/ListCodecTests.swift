@@ -331,6 +331,7 @@ final class ListCodecTests: XCTestCase {
             ListCodec.extractShortShareId(from: "My list: https://smartgrocerylists.app/s/AbCdEfGh2345 thanks!"),
             "AbCdEfGh2345"
         )
+        XCTAssertEqual(ListCodec.extractShortShareId(from: "https://smartgrocerylists.app/s/AbC123/"), "AbC123")
         XCTAssertNil(ListCodec.extractShortShareId(from: "https://smartgrocerylists.app/s/abc"))
         XCTAssertNil(ListCodec.extractShortShareId(from: "https://smartgrocerylists.app/s/AbCdEfGh23456789"))
         XCTAssertNil(ListCodec.extractShortShareId(from: "see docs/s/readme1 for details"))

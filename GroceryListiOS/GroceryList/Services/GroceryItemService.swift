@@ -194,11 +194,15 @@ enum GroceryItemService {
         return PersistenceService.save(context: context, operation: "update item name")
     }
 
-    /// True when the item's category is what detection gives for its current name
-    /// (i.e. the user never picked it explicitly), or it is still "misc".
+    /// True when the user never chose the item's category: it is still "misc", or it is
+    /// what keyword detection alone gives for the name. A learned rule for this exact name
+    /// means the user corrected it, so that category is treated as an explicit choice.
     static func categoryIsAutomatic(_ item: GroceryItem, learningRules: [CategoryLearningRule]) -> Bool {
         guard item.categoryId != "misc" else { return true }
-        return item.categoryId == CategoryDetectionService.detectCategory(for: item.name, learningRules: learningRules)
+        if learningRules.contains(where: { $0.normalizedItemName == item.normalizedName && $0.categoryId == item.categoryId }) {
+            return false
+        }
+        return item.categoryId == CategoryDetectionService.detectFromKeywords(for: item.name)
     }
 
     @discardableResult

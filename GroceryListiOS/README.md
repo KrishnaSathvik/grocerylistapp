@@ -123,7 +123,7 @@ Skip, back/next navigation, page dots, spring animations (respects Reduce Motion
 
 ### Requirements
 
-- Xcode 15+ (Swift 5, iOS 17 SDK)
+- Xcode 16+ (Swift 5 language mode, iOS 18 SDK; deployment target iOS 17). `presentationSizing` needs the iOS 18 SDK.
 - macOS for simulator or device builds
 
 ### Open & run
