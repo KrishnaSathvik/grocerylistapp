@@ -3,7 +3,8 @@ import { detectItemIcon } from "./itemIcons";
 import { CATEGORIES } from "./data/categories";
 import { DEFAULT_STORES, storeFavicon } from "./data/stores";
 import { getItemEmoji } from "./data/itemEmojis";
-import { detectCategory, parseQty, encodeList, decodeList, buildShareURL, extractImportPayload, APP_STORE_URL } from "./utils";
+import { detectCategory, parseQty, decodeList, buildShareURL, extractImportPayload, extractShareId, urlWithoutImportParams, fetchSharedList, APP_STORE_URL } from "./utils";
+import { safeGetItem, safeSetItem, safeReadJSON, sanitizeStoredItems, sanitizeStoredStores } from "./storage";
 import { notepadStyles } from "./notepadStyles";
 
 import Header from "./components/Header";
@@ -15,12 +16,18 @@ import Onboarding from "./components/Onboarding";
 import ShareSheet from "./components/ShareSheet";
 import ImportModal from "./components/ImportModal";
 import QRModal from "./components/QRModal";
+import ErrorBoundary from "./components/ErrorBoundary";
 
-export default function GroceryList() {
-  const [items, setItems] = useState(() => {
-    try { const s = localStorage.getItem("grocery-items"); return s ? JSON.parse(s) : []; }
-    catch { return []; }
-  });
+export default function GroceryListRoot() {
+  return (
+    <ErrorBoundary>
+      <GroceryList />
+    </ErrorBoundary>
+  );
+}
+
+function GroceryList() {
+  const [items, setItems] = useState(() => sanitizeStoredItems(safeReadJSON("grocery-items", [])));
   const [input, setInput] = useState("");
   const selectedCat = "misc";
   const [autoDetectedCat, setAutoDetectedCat] = useState(null);
@@ -31,10 +38,8 @@ export default function GroceryList() {
   const [dragId, setDragId] = useState(null);
   const [dragOverId, setDragOverId] = useState(null);
   const [viewMode, setViewMode] = useState("list");
-  const [customStores, setCustomStores] = useState(() => {
-    try { const s = localStorage.getItem("grocery-stores"); return s ? JSON.parse(s) : {}; } catch { return {}; }
-  });
-  const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem("onboarding-done"));
+  const [customStores, setCustomStores] = useState(() => sanitizeStoredStores(safeReadJSON("grocery-stores", {})));
+  const [showOnboarding, setShowOnboarding] = useState(() => !safeGetItem("onboarding-done"));
   const [editStoreItemId, setEditStoreItemId] = useState(null);
   const [editStoreQuery, setEditStoreQuery] = useState("");
   const [editStoreAutoIdx, setEditStoreAutoIdx] = useState(0);
@@ -44,23 +49,53 @@ export default function GroceryList() {
   const [importData, setImportData] = useState(null);
   const inputRef = useRef(null);
   const undoTimer = useRef(null);
+  const toastTimer = useRef(null);
+
+  const showToast = useCallback((message, ms = 2200) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast(message);
+    toastTimer.current = setTimeout(() => setToast(null), ms);
+  }, []);
 
   const allStores = { ...DEFAULT_STORES, ...customStores };
 
-  useEffect(() => { try { localStorage.setItem("grocery-items", JSON.stringify(items)); } catch {} }, [items]);
-  useEffect(() => { try { localStorage.setItem("grocery-stores", JSON.stringify(customStores)); } catch {} }, [customStores]);
+  useEffect(() => { safeSetItem("grocery-items", JSON.stringify(items)); }, [items]);
+  useEffect(() => { safeSetItem("grocery-stores", JSON.stringify(customStores)); }, [customStores]);
 
-  // Check for import link on mount (?import= or legacy #import=)
+  // Check for an incoming list on mount:
+  //   #import=<base64> (current), ?import=<base64> (older links), ?share=<id> (hosted short link)
   useEffect(() => {
-    const encoded = extractImportPayload(window.location.search, window.location.hash);
-    if (!encoded) return;
-    const decoded = decodeList(encoded);
-    if (decoded && decoded.length > 0) {
-      decoded.forEach(item => { item.icon = detectItemIcon(item.text); });
-      setImportData(decoded);
+    const { pathname, search, hash } = window.location;
+    const encoded = extractImportPayload(search, hash);
+    const shareId = encoded ? null : extractShareId(search);
+    const hadShareParam = !encoded && new URLSearchParams(search).has("share");
+    if (!encoded && !shareId && !hadShareParam) return;
+
+    // Always consume the import parameters, even if reading them fails, so a
+    // reload doesn't re-trigger the import and the payload doesn't linger in history.
+    try { history.replaceState(history.state, "", urlWithoutImportParams(pathname, search, hash)); } catch {}
+
+    const withIcons = (list) => list.map(item => ({ ...item, icon: detectItemIcon(item.text) }));
+
+    if (encoded) {
+      const decoded = decodeList(encoded);
+      if (decoded && decoded.length > 0) setImportData(withIcons(decoded));
+      else showToast("This shared link couldn't be read.", 3200);
+      return;
     }
-    history.replaceState(null, "", window.location.pathname);
-  }, []);
+
+    if (!shareId) {
+      showToast("This shared list was not found or has expired.", 3200);
+      return;
+    }
+
+    // No cancellation on cleanup: the URL has already been cleaned, so under
+    // StrictMode's dev double-invoke the second run would not refetch.
+    fetchSharedList(shareId).then(result => {
+      if (result && result.items.length > 0) setImportData(withIcons(result.items));
+      else showToast("This shared list was not found or has expired.", 3200);
+    });
+  }, [showToast]);
 
   // Parse @store from input
   const parseStoreTag = (raw) => {
@@ -191,7 +226,7 @@ export default function GroceryList() {
     }
     t += `\n\nGet Groceries — Smart Lists:\n${APP_STORE_URL}`;
     if (navigator.share) { try { await navigator.share({ title: "Groceries — Smart Lists", text: t }); return; } catch {} }
-    try { await navigator.clipboard.writeText(t); setToast("Copied!"); setTimeout(() => setToast(null), 2200); } catch { setToast("Couldn't copy"); setTimeout(() => setToast(null), 2200); }
+    try { await navigator.clipboard.writeText(t); showToast("Copied!"); } catch { showToast("Couldn't copy"); }
   };
 
   // Share: as link
@@ -199,25 +234,20 @@ export default function GroceryList() {
     setShowShareSheet(false);
     const url = buildShareURL(items);
     if (!url) {
-      setToast("List too large for link — copied as text instead");
-      setTimeout(() => setToast(null), 2800);
+      showToast("List too large for link — copied as text instead", 2800);
       shareAsText();
       return;
     }
     if (navigator.share) { try { await navigator.share({ title: "Groceries — Smart Lists", url }); return; } catch {} }
-    try { await navigator.clipboard.writeText(url); setToast("Link copied!"); setTimeout(() => setToast(null), 2200); } catch { setToast("Couldn't copy"); setTimeout(() => setToast(null), 2200); }
+    try { await navigator.clipboard.writeText(url); showToast("Link copied!"); } catch { showToast("Couldn't copy"); }
   };
 
-  // Share: show QR
+  // Share: show QR (QRModal explains when the list is too long for a QR code)
   const shareAsQR = () => {
     setShowShareSheet(false);
-    const url = buildShareURL(items);
-    if (!url) {
-      setToast("List too large for QR code");
-      setTimeout(() => setToast(null), 2200);
-      return;
-    }
-    setQrUrl(url);
+    let url = null;
+    try { url = buildShareURL(items); } catch { url = null; }
+    setQrUrl(url || "");
     setShowQR(true);
   };
 
@@ -228,16 +258,23 @@ export default function GroceryList() {
     const withIds = importData.map(i => ({ ...i, id: Date.now() + Math.random() }));
     setItems(p => [...p, ...withIds]);
     setImportData(null);
-    setToast(`Added ${withIds.length} items`);
-    setTimeout(() => setToast(null), 2200);
+    showToast(`Added ${withIds.length} item${withIds.length !== 1 ? "s" : ""}`);
   };
+  // Returns false if the user backed out; the import stays pending so the
+  // import modal can offer "Add" instead.
   const handleImportReplace = () => {
-    if (!importData) return;
+    if (!importData) return false;
+    if (items.length > 0) {
+      const n = items.length;
+      let ok = false;
+      try { ok = window.confirm(`Replace your current list? This will remove ${n} item${n !== 1 ? "s" : ""} from your list.`); } catch { ok = false; }
+      if (!ok) return false;
+    }
     const withIds = importData.map(i => ({ ...i, id: Date.now() + Math.random() }));
     setItems(withIds);
     setImportData(null);
-    setToast(`Loaded ${withIds.length} items`);
-    setTimeout(() => setToast(null), 2200);
+    showToast(`Loaded ${withIds.length} item${withIds.length !== 1 ? "s" : ""}`);
+    return true;
   };
   const handleImportCancel = () => setImportData(null);
 
@@ -260,7 +297,7 @@ export default function GroceryList() {
   };
 
   const finishOnboarding = () => {
-    localStorage.setItem("onboarding-done", "1");
+    safeSetItem("onboarding-done", "1");
     setShowOnboarding(false);
   };
 
@@ -325,7 +362,7 @@ export default function GroceryList() {
         <ShareSheet onCopyText={shareAsText} onShareLink={shareAsLink} onShowQR={shareAsQR} onClose={() => setShowShareSheet(false)} />
       )}
 
-      {showQR && <QRModal url={qrUrl} onClose={() => setShowQR(false)} />}
+      {showQR && <QRModal url={qrUrl} onClose={() => setShowQR(false)} onShareLink={() => { setShowQR(false); shareAsLink(); }} onCopyText={() => { setShowQR(false); shareAsText(); }} />}
 
       {importData && !showOnboarding && (
         <ImportModal itemCount={importData.length} onAdd={handleImportAdd} onReplace={handleImportReplace} onCancel={handleImportCancel} />
