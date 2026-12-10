@@ -156,6 +156,7 @@
 		FBDFC0FE7FE131B7572C583A /* EmojiLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB156A7FAF49AB71C0B6E8A6 /* EmojiLabel.swift */; };
 		FDABFC325A4535680861EC10 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 561BA14A7F148938446DF85E /* SettingsView.swift */; };
 		FE40BAFA67B9122745E42A26 /* CategoryDetectionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9708F730F5F8FD70192B1286 /* CategoryDetectionServiceTests.swift */; };
+		3F3C75C6A9C1E793EE1C67B6 /* SchemaVersions.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB75999BEFB1C04CCF275976 /* SchemaVersions.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -321,6 +322,7 @@
 		FA18D449A86EE6AD0229A99D /* ItemEmojiCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEmojiCatalog.swift; sourceTree = "<group>"; };
 		FB99DCBBA83C2B5635BF8244 /* ListGroupingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListGroupingService.swift; sourceTree = "<group>"; };
 		FDF1CC1A6A498CCF0D8E9D34 /* QuickAddHelperText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAddHelperText.swift; sourceTree = "<group>"; };
+		EB75999BEFB1C04CCF275976 /* SchemaVersions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaVersions.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -541,6 +543,7 @@
 		58E9ADE652AF179ADC513A41 /* Persistence */ = {
 			isa = PBXGroup;
 			children = (
+				EB75999BEFB1C04CCF275976 /* SchemaVersions.swift */,
 				95144A5EB97974F64A86D69E /* ModelContainerSetup.swift */,
 				F6EE032878540565F52429E0 /* SeedData.swift */,
 			);
@@ -776,6 +779,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3F3C75C6A9C1E793EE1C67B6 /* SchemaVersions.swift in Sources */,
 				BE709F9BAC58AC2CBC1171EB /* ActivityShareSheet.swift in Sources */,
 				F32D22281946EC4D1F386853 /* AddItemDetectionPreview.swift in Sources */,
 				E88445B7850C2D14D76E8FDA /* CatalogBadgeImage.swift in Sources */,

@@ -27,9 +27,11 @@ struct GroceryListApp: App {
                         .modelContainer(container)
 
                 case .failed(let error):
-                    ModelContainerErrorView(error: error) {
-                        containerState.resetStore()
-                    }
+                    ModelContainerErrorView(
+                        error: error,
+                        onRetry: { containerState.retry() },
+                        onStartFresh: { containerState.moveStoreAsideAndStartFresh() }
+                    )
                 }
             }
         }
@@ -50,9 +52,15 @@ final class ContainerState {
         phase = Self.loadContainer()
     }
 
-    func resetStore() {
+    func retry() {
+        phase = Self.loadContainer()
+    }
+
+    /// Recovery of last resort, only reachable after an explicit confirmation.
+    /// The unreadable database is moved to a recovery folder — never deleted.
+    func moveStoreAsideAndStartFresh() {
         do {
-            try ModelContainerSetup.resetPersistentStore()
+            try ModelContainerSetup.moveStoreAside()
             phase = Self.loadContainer()
         } catch {
             phase = .failed(error)
