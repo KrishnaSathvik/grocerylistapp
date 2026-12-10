@@ -206,6 +206,11 @@ struct ListDetailView: View {
         .onChange(of: showAddItem) { _, isShowing in
             if !isShowing { addItemPrefill = "" }
         }
+        .duplicateAddAlert(
+            pending: $viewModel.pendingDuplicateAdd,
+            onAddAll: { viewModel.confirmDuplicateAdd($0, newOnly: false, to: list, context: modelContext) },
+            onAddNewOnly: { viewModel.confirmDuplicateAdd($0, newOnly: true, to: list, context: modelContext) }
+        )
         .alert("Clear Completed Items?", isPresented: $showClearCompletedAlert) {
             Button("Clear", role: .destructive) {
                 viewModel.clearCompleted(in: list, context: modelContext)

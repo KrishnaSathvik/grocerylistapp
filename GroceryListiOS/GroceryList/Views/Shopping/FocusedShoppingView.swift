@@ -183,6 +183,11 @@ struct FocusedShoppingView: View {
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: viewModel.toastMessage)
+        .duplicateAddAlert(
+            pending: $viewModel.pendingDuplicateAdd,
+            onAddAll: { confirmDuplicateAdd($0, newOnly: false) },
+            onAddNewOnly: { confirmDuplicateAdd($0, newOnly: true) }
+        )
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             ActiveListResolver.setActive(list)
@@ -299,6 +304,17 @@ struct FocusedShoppingView: View {
         }
         .adaptiveHorizontalPadding()
         .offset(y: -24)
+    }
+
+    private func confirmDuplicateAdd(_ pending: PendingDuplicateAdd, newOnly: Bool) {
+        viewModel.confirmDuplicateAdd(
+            pending,
+            newOnly: newOnly,
+            to: list,
+            context: modelContext,
+            prefilledStoreId: mode.prefilledStoreId,
+            prefilledCategoryId: mode.prefilledCategoryId
+        )
     }
 
     private func submitAdd() {

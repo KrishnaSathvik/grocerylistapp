@@ -60,7 +60,8 @@ enum GroceryItemService {
         to list: GroceryList,
         context: ModelContext,
         prefilledStoreId: String? = nil,
-        prefilledCategoryId: String? = nil
+        prefilledCategoryId: String? = nil,
+        skippingMatchKeys: Set<String> = []
     ) -> [GroceryItem] {
         let trimmed = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
@@ -75,6 +76,10 @@ enum GroceryItemService {
 
         for parsed in parsedItems {
             guard !parsed.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+            if !skippingMatchKeys.isEmpty,
+               skippingMatchKeys.contains(DuplicateItemDetector.matchKey(for: parsed.name)) {
+                continue
+            }
 
             var storeId = parsed.storeId
             if storeId == nil, let customLabel = parsed.customStoreLabel {

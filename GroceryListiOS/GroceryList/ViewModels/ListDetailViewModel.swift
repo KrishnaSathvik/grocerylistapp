@@ -16,11 +16,26 @@ final class ListDetailViewModel {
     var isReorderMode = false
     var selectedItemIds: Set<UUID> = []
     var showAssignSheet = false
+    var pendingDuplicateAdd: PendingDuplicateAdd?
 
     private var undoDismissTask: Task<Void, Never>?
 
     func addItem(to list: GroceryList, context: ModelContext) {
-        let created = GroceryItemService.addItems(name: draftText, to: list, context: context)
+        let check = DuplicateItemDetector.duplicates(forInput: draftText, in: list, context: context)
+        if !check.matches.isEmpty {
+            pendingDuplicateAdd = PendingDuplicateAdd(text: draftText, matches: check.matches, totalCount: check.total)
+            return
+        }
+        performAdd(text: draftText, to: list, skipping: [], context: context)
+    }
+
+    func confirmDuplicateAdd(_ pending: PendingDuplicateAdd, newOnly: Bool, to list: GroceryList, context: ModelContext) {
+        pendingDuplicateAdd = nil
+        performAdd(text: pending.text, to: list, skipping: newOnly ? pending.skipKeys : [], context: context)
+    }
+
+    private func performAdd(text: String, to list: GroceryList, skipping: Set<String>, context: ModelContext) {
+        let created = GroceryItemService.addItems(name: text, to: list, context: context, skippingMatchKeys: skipping)
         guard !created.isEmpty else { return }
         draftText = ""
         HapticsService.add()

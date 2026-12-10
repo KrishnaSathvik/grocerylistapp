@@ -9,6 +9,7 @@ final class FocusedShoppingViewModel {
     var toastMessage: String?
     var showCompletedItems = true
     var isPickedUpExpanded = true
+    var pendingDuplicateAdd: PendingDuplicateAdd?
 
     private var undoDismissTask: Task<Void, Never>?
 
@@ -18,12 +19,55 @@ final class FocusedShoppingViewModel {
         prefilledStoreId: String?,
         prefilledCategoryId: String?
     ) {
-        let created = GroceryItemService.addItems(
-            name: draftText,
+        let check = DuplicateItemDetector.duplicates(forInput: draftText, in: list, context: context)
+        if !check.matches.isEmpty {
+            pendingDuplicateAdd = PendingDuplicateAdd(text: draftText, matches: check.matches, totalCount: check.total)
+            return
+        }
+        performAdd(
+            text: draftText,
             to: list,
             context: context,
             prefilledStoreId: prefilledStoreId,
-            prefilledCategoryId: prefilledCategoryId
+            prefilledCategoryId: prefilledCategoryId,
+            skipping: []
+        )
+    }
+
+    func confirmDuplicateAdd(
+        _ pending: PendingDuplicateAdd,
+        newOnly: Bool,
+        to list: GroceryList,
+        context: ModelContext,
+        prefilledStoreId: String?,
+        prefilledCategoryId: String?
+    ) {
+        pendingDuplicateAdd = nil
+        performAdd(
+            text: pending.text,
+            to: list,
+            context: context,
+            prefilledStoreId: prefilledStoreId,
+            prefilledCategoryId: prefilledCategoryId,
+            skipping: newOnly ? pending.skipKeys : []
+        )
+    }
+
+    private func performAdd(
+        text: String,
+        to list: GroceryList,
+        context: ModelContext,
+        prefilledStoreId: String?,
+        prefilledCategoryId: String?,
+        skipping: Set<String>
+    ) {
+        let created = GroceryItemService.addItems(
+            name: text,
+            to: list,
+            context: context,
+            prefilledStoreId: prefilledStoreId,
+            prefilledCategoryId: prefilledCategoryId,
+            skippingMatchKeys: skipping
         )
         guard !created.isEmpty else { return }
         draftText = ""
