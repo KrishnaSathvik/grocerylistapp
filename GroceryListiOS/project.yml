@@ -1,3 +1,10 @@
+# XcodeGen spec kept in step with the committed GroceryList.xcodeproj.
+#
+# The committed .xcodeproj is the source of truth (Groceries 2.0 decision 5).
+# This file mirrors its identifiers, signing, Info.plist keys and targets so a
+# regenerated project would not change the App Store identity, universal links
+# or camera access. If you change a build setting in Xcode, change it here too.
+# Not verified with `xcodegen generate` in this environment (no macOS).
 name: GroceryList
 options:
   bundleIdPrefix: com.krishnasathvik
@@ -5,7 +12,12 @@ options:
     iOS: "17.0"
   developmentLanguage: en
 settings:
-  SWIFT_VERSION: "5.9"
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: 766WG2GGCA
+    CODE_SIGN_STYLE: Automatic
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
 targets:
   GroceryList:
     type: application
@@ -15,14 +27,48 @@ targets:
       - path: GroceryList
         excludes:
           - "**/.DS_Store"
+    entitlements:
+      path: GroceryList/GroceryList.entitlements
+      properties:
+        com.apple.developer.associated-domains:
+          - applinks:smartgrocerylists.app
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: com.krishnasathvik.grocerylistapp
-      INFOPLIST_KEY_CFBundleDisplayName: Groceries
-      INFOPLIST_KEY_UILaunchScreen_Generation: YES
-      GENERATE_INFOPLIST_FILE: YES
-      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-      ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconSageBag AppIconNavyCart AppIconProduce AppIconCream AppIconDark
-      MARKETING_VERSION: "1.0.1"
-      CURRENT_PROJECT_VERSION: "4"
-      TARGETED_DEVICE_FAMILY: "1,2"
-      SWIFT_EMIT_LOC_STRINGS: YES
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.krishnasathvik.grocerylistapp
+        CODE_SIGN_ENTITLEMENTS: GroceryList/GroceryList.entitlements
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "Smart Groceries"
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        INFOPLIST_KEY_NSCameraUsageDescription: "Scan QR codes to import shared grocery lists."
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIconSageBag AppIconNavyCart AppIconProduce AppIconCream AppIconDark"
+        MARKETING_VERSION: "1.0.1"
+        CURRENT_PROJECT_VERSION: "4"
+        SWIFT_EMIT_LOC_STRINGS: YES
+  GroceryListTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: GroceryListTests
+    dependencies:
+      - target: GroceryList
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.krishnasathvik.grocerylistapp.tests
+        GENERATE_INFOPLIST_FILE: YES
+        CURRENT_PROJECT_VERSION: "2"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/GroceryList.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GroceryList"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  GroceryList:
+    build:
+      targets:
+        GroceryList: all
+        GroceryListTests: [test]
+    test:
+      targets:
+        - GroceryListTests

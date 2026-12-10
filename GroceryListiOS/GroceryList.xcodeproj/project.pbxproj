@@ -162,6 +162,7 @@
 		2F17A72856544FE6BD83F356 /* DataSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB4595466F8246DE4EAE483F /* DataSafetyTests.swift */; };
 		21BBF4B76F64E3C801DA90A0 /* GroceryPhraseGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF9E02C0C5271F9F6821BE1F /* GroceryPhraseGuard.swift */; };
 		657423C3F87275981C42CA2F /* ParserRegressionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34A0869D5D8C62E0C60AEAC6 /* ParserRegressionTests.swift */; };
+		6543C6329DB52E52B3FE0205 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CD19DE0D5F1E6CE5C918BABF /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -333,6 +334,7 @@
 		BB4595466F8246DE4EAE483F /* DataSafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataSafetyTests.swift; sourceTree = "<group>"; };
 		AF9E02C0C5271F9F6821BE1F /* GroceryPhraseGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroceryPhraseGuard.swift; sourceTree = "<group>"; };
 		34A0869D5D8C62E0C60AEAC6 /* ParserRegressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParserRegressionTests.swift; sourceTree = "<group>"; };
+		CD19DE0D5F1E6CE5C918BABF /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -520,6 +522,7 @@
 		564A0EBD33D8D4B92AD461E1 /* GroceryList */ = {
 			isa = PBXGroup;
 			children = (
+				CD19DE0D5F1E6CE5C918BABF /* PrivacyInfo.xcprivacy */,
 				357968A72FFD8470008AA587 /* GroceryList.entitlements */,
 				54FE5E34995DE10F87DF7B85 /* Components */,
 				490CD259D3EED38A828CDE6E /* DesignSystem */,
@@ -757,6 +760,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6543C6329DB52E52B3FE0205 /* PrivacyInfo.xcprivacy in Resources */,
 				B80172B627A229E30FEE6A50 /* asset_manifest.json in Resources */,
 				0DE121BA535A7FDD2AA1AD11 /* category_catalog.json in Resources */,
 				4599EE91AE7E88908000F731 /* category_keywords.json in Resources */,
