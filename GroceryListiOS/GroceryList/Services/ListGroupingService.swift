@@ -152,7 +152,7 @@ enum ListGroupingService {
             }
             return StoreGroup(
                 id: storeId,
-                label: storeLabels[storeId] ?? storeId.capitalized,
+                label: storeLabels[storeId] ?? SeedData.storeLabel(for: storeId),
                 items: []
             )
         }

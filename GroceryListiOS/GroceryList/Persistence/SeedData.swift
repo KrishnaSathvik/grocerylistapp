@@ -27,6 +27,7 @@ enum SeedData {
 
     static func bootstrapIfNeeded(context: ModelContext) {
         seedStoresIfNeeded(context: context)
+        StoreLabelRegistry.refresh(context: context)
     }
 
     static func loadCategories() -> CategorySeedFile? {
@@ -59,21 +60,31 @@ enum SeedData {
         loadCategories()?.categories.first(where: { $0.id == categoryId })?.color
     }
 
-    static func loadStoreDefinitions() -> [StoreDefinition] {
+    /// Decoded once; this used to re-read the JSON file for every row label.
+    private static let bundledStoreDefinitions: [StoreDefinition] = {
         guard let url = Bundle.main.url(forResource: "default_stores", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let seed = try? JSONDecoder().decode(StoreSeedFile.self, from: data) else {
             return []
         }
         return seed.stores
+    }()
+
+    static func loadStoreDefinitions() -> [StoreDefinition] {
+        bundledStoreDefinitions
     }
 
+    /// Display name for a store id. Custom stores (saved in SwiftData) come from
+    /// `StoreLabelRegistry`, so rows show "Local Market" rather than the slug.
     static func storeLabel(for storeId: String?) -> String {
         guard let storeId else { return "Unassigned" }
-        if let store = loadStoreDefinitions().first(where: { $0.id == storeId }) {
+        if let custom = StoreLabelRegistry.label(for: storeId) {
+            return custom
+        }
+        if let store = bundledStoreDefinitions.first(where: { $0.id == storeId }) {
             return store.label
         }
-        return storeId.capitalized
+        return StoreLabelRegistry.fallbackLabel(for: storeId)
     }
 
     static func storeDomain(for storeId: String) -> String? {

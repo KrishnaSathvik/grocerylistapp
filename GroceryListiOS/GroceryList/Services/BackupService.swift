@@ -283,6 +283,10 @@ enum BackupService {
             )
         }
 
+        for store in plan.storesToAdd {
+            StoreLabelRegistry.register(id: store.id, label: store.label)
+        }
+
         for rule in plan.rulesToAdd {
             context.insert(
                 CategoryLearningRule(

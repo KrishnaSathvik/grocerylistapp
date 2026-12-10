@@ -163,6 +163,8 @@
 		21BBF4B76F64E3C801DA90A0 /* GroceryPhraseGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF9E02C0C5271F9F6821BE1F /* GroceryPhraseGuard.swift */; };
 		657423C3F87275981C42CA2F /* ParserRegressionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34A0869D5D8C62E0C60AEAC6 /* ParserRegressionTests.swift */; };
 		6543C6329DB52E52B3FE0205 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CD19DE0D5F1E6CE5C918BABF /* PrivacyInfo.xcprivacy */; };
+		6F9B8FEC312838DCA2157AAF /* StoreLabelRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6729078B7540053039CEEF83 /* StoreLabelRegistry.swift */; };
+		D74E6A03C79399FC3DD1947E /* UXFixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33EB5E85D9FF494F1991789B /* UXFixTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -335,6 +337,8 @@
 		AF9E02C0C5271F9F6821BE1F /* GroceryPhraseGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroceryPhraseGuard.swift; sourceTree = "<group>"; };
 		34A0869D5D8C62E0C60AEAC6 /* ParserRegressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParserRegressionTests.swift; sourceTree = "<group>"; };
 		CD19DE0D5F1E6CE5C918BABF /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		6729078B7540053039CEEF83 /* StoreLabelRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreLabelRegistry.swift; sourceTree = "<group>"; };
+		33EB5E85D9FF494F1991789B /* UXFixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UXFixTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -436,6 +440,7 @@
 		50FC7FC607A5DF72992AD318 /* GroceryListTests */ = {
 			isa = PBXGroup;
 			children = (
+				33EB5E85D9FF494F1991789B /* UXFixTests.swift */,
 				34A0869D5D8C62E0C60AEAC6 /* ParserRegressionTests.swift */,
 				BB4595466F8246DE4EAE483F /* DataSafetyTests.swift */,
 				1B7F3BE61034696535DEE802 /* AuditFixTests.swift */,
@@ -578,6 +583,7 @@
 		6EE67047A4B2648DDBB08231 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				6729078B7540053039CEEF83 /* StoreLabelRegistry.swift */,
 				AF9E02C0C5271F9F6821BE1F /* GroceryPhraseGuard.swift */,
 				CB452C9F221C0FF36A49FEC2 /* BackupService.swift */,
 				BF456B8C143C15B8A7F28791 /* ActiveListResolver.swift */,
@@ -779,6 +785,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D74E6A03C79399FC3DD1947E /* UXFixTests.swift in Sources */,
 				657423C3F87275981C42CA2F /* ParserRegressionTests.swift in Sources */,
 				2F17A72856544FE6BD83F356 /* DataSafetyTests.swift in Sources */,
 				4B2B8B147EABE46CA73506E6 /* AuditFixTests.swift in Sources */,
@@ -800,6 +807,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6F9B8FEC312838DCA2157AAF /* StoreLabelRegistry.swift in Sources */,
 				21BBF4B76F64E3C801DA90A0 /* GroceryPhraseGuard.swift in Sources */,
 				3FF7F00AE65496ED0B2514E9 /* BackupRestoreView.swift in Sources */,
 				6C85A8B93FFD105FF56B128E /* BackupService.swift in Sources */,

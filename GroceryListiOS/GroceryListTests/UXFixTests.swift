@@ -1,0 +1,75 @@
+import SwiftData
+import SwiftUI
+import UIKit
+import XCTest
+@testable import GroceryList
+
+/// Regression tests for the Groceries 2.0 Phase 3 UX fixes (see docs/groceries-v2).
+@MainActor
+final class UXFixTests: XCTestCase {
+    private var container: ModelContainer!
+    private var context: ModelContext!
+
+    override func setUp() async throws {
+        container = try ModelContainerSetup.makeContainer(inMemory: true)
+        context = container.mainContext
+        StoreLabelRegistry.update([:])
+    }
+
+    override func tearDown() async throws {
+        StoreLabelRegistry.update([:])
+        context = nil
+        container = nil
+    }
+
+    // MARK: U-3 custom store labels
+
+    func testCustomStoreShowsItsLabelNotSlug() {
+        guard case .added(let info) = StoreService.addCustomStore(label: "local market", context: context) else {
+            return XCTFail("Expected the store to be added")
+        }
+        XCTAssertEqual(info.id, "local-market")
+        XCTAssertEqual(SeedData.storeLabel(for: "local-market"), info.label)
+        XCTAssertNotEqual(SeedData.storeLabel(for: "local-market"), "Local-Market")
+    }
+
+    func testRegistryRefreshesFromStoredStores() {
+        context.insert(GroceryStore(id: "ravis-corner", label: "Ravi's Corner", colorHex: "#123456", isCustom: true))
+        try? context.save()
+        StoreLabelRegistry.update([:])
+        StoreLabelRegistry.refresh(context: context)
+        XCTAssertEqual(SeedData.storeLabel(for: "ravis-corner"), "Ravi's Corner")
+    }
+
+    func testUnknownStoreIdGetsReadableFallback() {
+        XCTAssertEqual(SeedData.storeLabel(for: "farm-stand"), "Farm Stand")
+        XCTAssertEqual(SeedData.storeLabel(for: nil), "Unassigned")
+    }
+
+    // MARK: U-2 progress includes picked-up items
+
+    func testCategoryGroupsKeepPickedUpItemsForProgress() {
+        let items = [
+            GroceryItem(name: "milk", categoryId: "dairy", isCompleted: true),
+            GroceryItem(name: "eggs", categoryId: "dairy"),
+            GroceryItem(name: "apples", categoryId: "produce", isCompleted: true),
+        ]
+        let groups = ListGroupingService.displayCategoryGroups(items: items, includeCompleted: true)
+        let dairy = groups.first { $0.id == "dairy" }
+        XCTAssertEqual(dairy?.items.count, 2)
+        XCTAssertEqual(dairy?.items.filter(\.isCompleted).count, 1)
+        // A fully picked-up group no longer disappears.
+        XCTAssertEqual(groups.first { $0.id == "produce" }?.items.count, 1)
+    }
+
+    // MARK: U-1 banner contrast
+
+    func testInverseInkDiffersFromInkInBothModes() {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            let ink = UIColor(AppColors.ink).resolvedColor(with: traits)
+            let text = UIColor(AppColors.inverseInk).resolvedColor(with: traits)
+            XCTAssertNotEqual(ink, text, "banner text must contrast with its background in \(style.rawValue)")
+        }
+    }
+}

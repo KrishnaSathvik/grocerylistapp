@@ -34,6 +34,9 @@ enum StoreService {
                 )
             }
         }
+        StoreLabelRegistry.update(
+            Dictionary(persisted.map { ($0.id, $0.label) }, uniquingKeysWith: { first, _ in first })
+        )
         return persisted.map {
             StoreInfo(
                 id: $0.id,
@@ -142,6 +145,7 @@ enum StoreService {
             sortOrder: count
         )
         context.insert(store)
+        StoreLabelRegistry.register(id: store.id, label: store.label)
         PersistenceService.save(context: context, operation: "add custom store")
         return .added(
             StoreInfo(
