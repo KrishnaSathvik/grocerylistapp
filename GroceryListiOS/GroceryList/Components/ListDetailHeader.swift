@@ -16,6 +16,7 @@ struct ListDetailHeader: View {
     var canReorderItems: Bool = false
     var onSelectItems: () -> Void = {}
     var onReorderItems: () -> Void = {}
+    var onSearch: (() -> Void)? = nil
 
     @State private var showListOptions = false
 
@@ -32,6 +33,17 @@ struct ListDetailHeader: View {
                 .accessibilityLabel("Back to lists")
 
                 Spacer(minLength: 0)
+
+                if let onSearch {
+                    Button(action: onSearch) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(AppColors.ink)
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Search this list")
+                }
 
                 Button(action: onShareList) {
                     Image(systemName: AppIcons.share)

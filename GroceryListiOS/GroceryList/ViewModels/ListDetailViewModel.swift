@@ -17,6 +17,38 @@ final class ListDetailViewModel {
     var selectedItemIds: Set<UUID> = []
     var showAssignSheet = false
     var pendingDuplicateAdd: PendingDuplicateAdd?
+    var isSearching = false
+    var searchText = ""
+
+    /// Active query, or nil when not searching.
+    var searchQuery: String? {
+        guard isSearching else { return nil }
+        let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    func startSearch() {
+        exitSelectionMode()
+        exitReorderMode()
+        isSearching = true
+    }
+
+    func endSearch() {
+        isSearching = false
+        searchText = ""
+    }
+
+    /// Case- and accent-insensitive match on name, notes, quantity, category and store.
+    static func item(_ item: GroceryItem, matches query: String) -> Bool {
+        let fields = [
+            item.name,
+            item.notes ?? "",
+            item.quantityText ?? "",
+            CategoryService.label(for: item.categoryId),
+            item.storeId.map { SeedData.storeLabel(for: $0) } ?? "",
+        ]
+        return fields.contains { $0.localizedStandardContains(query) }
+    }
 
     private var undoDismissTask: Task<Void, Never>?
 
@@ -161,6 +193,7 @@ final class ListDetailViewModel {
 
     func enterSelectionMode() {
         exitReorderMode()
+        endSearch()
         isSelectionMode = true
     }
 
@@ -170,6 +203,7 @@ final class ListDetailViewModel {
 
     func enterReorderMode() {
         exitSelectionMode()
+        endSearch()
         isReorderMode = true
     }
 

@@ -17,6 +17,7 @@ struct ListDetailView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isQuickAddFocused: Bool
+    @FocusState private var isSearchFocused: Bool
     @State private var showShareSheet = false
     @State private var showSelectedShareSheet = false
     @State private var selectedShareText = ""
@@ -60,10 +61,19 @@ struct ListDetailView: View {
                         canSelectItems: !isListEmpty,
                         canReorderItems: activeItems.count > 1,
                         onSelectItems: { viewModel.enterSelectionMode() },
-                        onReorderItems: { viewModel.enterReorderMode() }
+                        onReorderItems: { viewModel.enterReorderMode() },
+                        onSearch: isListEmpty ? nil : {
+                            viewModel.startSearch()
+                            isSearchFocused = true
+                        }
                     )
 
-                    if viewModel.isSelectionMode || viewModel.isReorderMode {
+                    if viewModel.isSearching {
+                        ListSearchBar(text: $viewModel.searchText, focus: $isSearchFocused) {
+                            viewModel.endSearch()
+                            isSearchFocused = false
+                        }
+                    } else if viewModel.isSelectionMode || viewModel.isReorderMode {
                         ListEditModeBar(
                             title: editModeTitle,
                             selectAllTitle: viewModel.isSelectionMode ? selectAllTitle : nil,
@@ -158,6 +168,7 @@ struct ListDetailView: View {
         .onDisappear {
             viewModel.exitSelectionMode()
             viewModel.exitReorderMode()
+            viewModel.endSearch()
         }
         .toolbar(.hidden, for: .navigationBar)
         .adaptiveSheet(isPresented: $showShareSheet) {
@@ -332,5 +343,51 @@ private struct ListEditModeBar: View {
         }
         .padding(.horizontal, 4)
         .frame(minHeight: 48)
+    }
+}
+
+/// Search field shown in place of quick add; same capsule look as `QuickAddBar`.
+private struct ListSearchBar: View {
+    @Binding var text: String
+    var focus: FocusState<Bool>.Binding
+    let onDone: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(AppColors.inkTertiary)
+                    .frame(width: 20)
+                    .accessibilityHidden(true)
+
+                TextField("Search this list", text: $text)
+                    .font(AppTypography.bodyMedium)
+                    .foregroundStyle(AppColors.ink)
+                    .submitLabel(.search)
+                    .autocorrectionDisabled()
+                    .focused(focus)
+
+                if !text.isEmpty {
+                    Button {
+                        text = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(AppColors.inkTertiary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear search")
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(height: AppSpacing.addBarHeight)
+            .background(AppColors.addBarBackground, in: Capsule())
+            .overlay(Capsule().stroke(AppColors.cardBorder, lineWidth: 1))
+
+            Button("Done", action: onDone)
+                .font(AppTypography.button.weight(.semibold))
+                .foregroundStyle(AppColors.accentPrimary)
+                .frame(minHeight: AppSpacing.minTapTarget)
+        }
     }
 }

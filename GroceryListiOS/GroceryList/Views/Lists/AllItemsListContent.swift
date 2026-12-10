@@ -7,16 +7,30 @@ struct AllItemsListContent: View {
     @Bindable var viewModel: ListDetailViewModel
     let modelContext: ModelContext
 
+    private var visibleItems: [GroceryItem] {
+        guard let query = viewModel.searchQuery else { return list.items }
+        return list.items.filter { ListDetailViewModel.item($0, matches: query) }
+    }
+
     private var activeItems: [GroceryItem] {
-        list.items
+        visibleItems
             .filter { !$0.isCompleted && !$0.isArchived }
             .sorted { $0.sortOrder < $1.sortOrder }
     }
 
     private var completedItems: [GroceryItem] {
-        list.items
+        visibleItems
             .filter { $0.isCompleted && !$0.isArchived }
             .sorted { $0.sortOrder < $1.sortOrder }
+    }
+
+    /// While searching, picked-up matches are always shown.
+    private var showsCompletedSection: Bool {
+        viewModel.searchQuery != nil || viewModel.showCompletedItems
+    }
+
+    private var completedExpanded: Bool {
+        viewModel.searchQuery != nil || viewModel.isPickedUpExpanded
     }
 
     private var actions: ListItemRowActions {
@@ -52,9 +66,20 @@ struct AllItemsListContent: View {
             }
         }
 
-        if !completedItems.isEmpty, viewModel.showCompletedItems {
+        if viewModel.searchQuery != nil, activeItems.isEmpty, completedItems.isEmpty {
             Section {
-                if viewModel.isPickedUpExpanded {
+                Text("No items match “\(viewModel.searchQuery ?? "")”")
+                    .font(AppTypography.metadata)
+                    .foregroundStyle(AppColors.inkSecondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.vertical, 24)
+                    .listRowBackground(Color.clear)
+            }
+        }
+
+        if !completedItems.isEmpty, showsCompletedSection {
+            Section {
+                if completedExpanded {
                     ForEach(completedItems) { item in
                         ConfigurableItemRow(
                             item: item,

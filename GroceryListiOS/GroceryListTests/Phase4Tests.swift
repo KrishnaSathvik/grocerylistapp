@@ -88,4 +88,27 @@ final class Phase4Tests: XCTestCase {
         viewModel.confirmDuplicateAdd(pending, newOnly: false, to: list, context: context)
         XCTAssertEqual(list.items.count, 2)
     }
+
+    // MARK: Search
+
+    func testSearchMatchesNameNotesAndCategoryIgnoringCaseAndAccents() {
+        let item = GroceryItem(name: "Crème fraîche", categoryId: "dairy", notes: "for the soup")
+        XCTAssertTrue(ListDetailViewModel.item(item, matches: "creme"))
+        XCTAssertTrue(ListDetailViewModel.item(item, matches: "SOUP"))
+        XCTAssertTrue(ListDetailViewModel.item(item, matches: CategoryService.label(for: "dairy")))
+        XCTAssertFalse(ListDetailViewModel.item(item, matches: "bread"))
+    }
+
+    func testSearchQueryIsNilUnlessSearchingWithText() {
+        let viewModel = ListDetailViewModel()
+        viewModel.searchText = "milk"
+        XCTAssertNil(viewModel.searchQuery)
+        viewModel.startSearch()
+        XCTAssertEqual(viewModel.searchQuery, "milk")
+        viewModel.searchText = "   "
+        XCTAssertNil(viewModel.searchQuery)
+        viewModel.endSearch()
+        XCTAssertEqual(viewModel.searchText, "")
+        XCTAssertFalse(viewModel.isSearching)
+    }
 }
