@@ -8,19 +8,19 @@ struct UndoBanner: View {
         HStack(spacing: 12) {
             Text(message)
                 .font(AppTypography.metadata)
-                .foregroundStyle(.white)
+                .foregroundStyle(AppColors.inverseInk)
                 .lineLimit(1)
 
             Spacer(minLength: 8)
 
             Button("Undo", action: onUndo)
                 .font(AppTypography.caption.weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(AppColors.inverseInk)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
                 .overlay(
                     Capsule()
-                        .stroke(Color.white.opacity(0.35), lineWidth: 1)
+                        .stroke(AppColors.inverseInk.opacity(0.35), lineWidth: 1)
                 )
                 .accessibilityLabel("Undo")
                 .accessibilityHint("Restores the deleted item")
@@ -47,7 +47,7 @@ struct ToastBanner: View {
     var body: some View {
         Text(message)
             .font(AppTypography.metadata)
-            .foregroundStyle(.white)
+            .foregroundStyle(AppColors.inverseInk)
             .lineLimit(2)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)

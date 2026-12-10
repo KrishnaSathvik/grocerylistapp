@@ -208,7 +208,7 @@ private struct FeedbackFallbackSheet: View {
                 if let toastMessage {
                     Text(toastMessage)
                         .font(AppTypography.metadata.weight(.semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(AppColors.inverseInk)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
                         .background(AppColors.ink.opacity(0.92))

@@ -10,6 +10,9 @@ enum AppColors {
     static let inkSecondary = Color(light: "#6B7280", dark: "#AEAEB2")
     /// Chevrons, stepper glyphs, and other tertiary labels.
     static let inkTertiary = Color(light: "#9CA3AF", dark: "#8E8E93")
+    /// Text on an `ink` surface (undo banner, toasts). White in light mode as before;
+    /// dark navy in dark mode, where `ink` turns light and white text disappeared.
+    static let inverseInk = Color(light: "#FFFFFF", dark: "#1A1F36")
     static let accentLink = Color(light: "#007AFF", dark: "#0A84FF")
     /// Brand accent for icons, links, and tab tint.
     static let accentPrimary = Color(light: "#1A1F36", dark: "#F5F5F7")
