@@ -153,7 +153,7 @@ struct BackupRestoreView: View {
         if summary.storesAdded > 0 { parts.append(count(summary.storesAdded, "custom store")) }
         if summary.categoriesAdded > 0 { parts.append(count(summary.categoriesAdded, "custom category", plural: "custom categories")) }
         if summary.rulesAdded > 0 { parts.append(count(summary.rulesAdded, "learned correction")) }
-        if summary.historyEntriesAdded > 0 { parts.append(count(summary.historyEntriesAdded, "recent item")) }
+        if summary.recentGroceriesAdded > 0 { parts.append(count(summary.recentGroceriesAdded, "recent grocery", plural: "recent groceries")) }
         var text = parts.joined(separator: ", ") + "."
         if summary.listsSkipped > 0 {
             text += " \(count(summary.listsSkipped, "list")) already on this device will be skipped."

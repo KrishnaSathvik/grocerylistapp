@@ -2,7 +2,7 @@ import SwiftData
 import XCTest
 @testable import GroceryList
 
-/// Groceries 2.0 Phase 4: quick add, search, duplicates, recent items.
+/// Groceries 2.0 Phase 4: quick add, search, duplicates, recent groceries.
 @MainActor
 final class Phase4Tests: XCTestCase {
     private var container: ModelContainer!
@@ -114,12 +114,12 @@ final class Phase4Tests: XCTestCase {
         XCTAssertFalse(viewModel.isSearching)
     }
 
-    // MARK: Recent items
+    // MARK: Recent groceries
 
-    private func makeHistoryStore() -> (PurchaseHistoryStore, URL) {
+    private func makeHistoryStore() -> (RecentGroceriesStore, URL) {
         let url = FileManager.default.temporaryDirectory
             .appending(path: "history-\(UUID().uuidString).json")
-        return (PurchaseHistoryStore(fileURL: url), url)
+        return (RecentGroceriesStore(fileURL: url), url)
     }
 
     func testHistoryRecordsCountsAndPersists() {
@@ -127,15 +127,15 @@ final class Phase4Tests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: url) }
         let early = Date(timeIntervalSince1970: 1_000)
         let late = Date(timeIntervalSince1970: 2_000)
-        store.recordPurchase(name: "Eggs", categoryId: "dairy", storeId: "costco", quantityValue: 2, quantityText: nil, at: early)
-        store.recordPurchase(name: "egg", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil, at: late)
-        store.recordPurchase(name: "Bread", categoryId: "bakery", storeId: nil, quantityValue: nil, quantityText: nil, at: early)
+        store.recordCompletion(name: "Eggs", categoryId: "dairy", storeId: "costco", quantityValue: 2, quantityText: nil, at: early)
+        store.recordCompletion(name: "egg", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil, at: late)
+        store.recordCompletion(name: "Bread", categoryId: "bakery", storeId: nil, quantityValue: nil, quantityText: nil, at: early)
 
-        let reloaded = PurchaseHistoryStore(fileURL: url)
+        let reloaded = RecentGroceriesStore(fileURL: url)
         XCTAssertEqual(reloaded.entries.count, 2)
         let eggs = reloaded.entries.first { $0.matchKey == "egg" }
-        XCTAssertEqual(eggs?.purchaseCount, 2)
-        XCTAssertEqual(eggs?.lastPurchasedAt, late)
+        XCTAssertEqual(eggs?.completionCount, 2)
+        XCTAssertEqual(eggs?.lastCompletedAt, late)
         XCTAssertEqual(reloaded.recent().first?.matchKey, "egg", "most recent first")
         XCTAssertEqual(reloaded.recent(excludingKeys: ["egg"]).map(\.matchKey), ["bread"])
     }
@@ -143,37 +143,37 @@ final class Phase4Tests: XCTestCase {
     func testHistoryIsBounded() {
         let (store, url) = makeHistoryStore()
         defer { try? FileManager.default.removeItem(at: url) }
-        for index in 0..<(PurchaseHistoryStore.maxEntries + 10) {
-            store.recordPurchase(
+        for index in 0..<(RecentGroceriesStore.maxEntries + 10) {
+            store.recordCompletion(
                 name: "item \(index)", categoryId: "misc", storeId: nil, quantityValue: nil, quantityText: nil,
                 at: Date(timeIntervalSince1970: TimeInterval(index))
             )
         }
-        XCTAssertEqual(store.entries.count, PurchaseHistoryStore.maxEntries)
+        XCTAssertEqual(store.entries.count, RecentGroceriesStore.maxEntries)
         XCTAssertNil(store.entries.first { $0.name == "item 0" }, "oldest entries are dropped")
     }
 
     func testHistoryMergeKeepsNewer() {
         let (store, url) = makeHistoryStore()
         defer { try? FileManager.default.removeItem(at: url) }
-        store.recordPurchase(name: "milk", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil,
+        store.recordCompletion(name: "milk", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil,
                              at: Date(timeIntervalSince1970: 5_000))
-        let older = PurchaseHistoryEntry(matchKey: "milk", name: "Milk", categoryId: "beverages", storeId: nil,
-                                         quantityValue: nil, quantityText: nil, purchaseCount: 9,
-                                         lastPurchasedAt: Date(timeIntervalSince1970: 1_000))
-        let fresh = PurchaseHistoryEntry(matchKey: "rice", name: "Rice", categoryId: "pantry", storeId: nil,
-                                         quantityValue: nil, quantityText: "2 kg", purchaseCount: 1,
-                                         lastPurchasedAt: Date(timeIntervalSince1970: 1_000))
+        let older = RecentGroceryEntry(matchKey: "milk", name: "Milk", categoryId: "beverages", storeId: nil,
+                                         quantityValue: nil, quantityText: nil, completionCount: 9,
+                                         lastCompletedAt: Date(timeIntervalSince1970: 1_000))
+        let fresh = RecentGroceryEntry(matchKey: "rice", name: "Rice", categoryId: "pantry", storeId: nil,
+                                         quantityValue: nil, quantityText: "2 kg", completionCount: 1,
+                                         lastCompletedAt: Date(timeIntervalSince1970: 1_000))
         XCTAssertEqual(store.merge([older, fresh]), 1)
         XCTAssertEqual(store.entries.first { $0.matchKey == "milk" }?.categoryId, "dairy")
         store.clear()
-        XCTAssertTrue(PurchaseHistoryStore(fileURL: url).entries.isEmpty)
+        XCTAssertTrue(RecentGroceriesStore(fileURL: url).entries.isEmpty)
     }
 
     func testAddFromHistoryKeepsCategoryStoreAndQuantity() throws {
         let list = try XCTUnwrap(GroceryListService.createList(name: "Repeat", context: context))
-        let entry = PurchaseHistoryEntry(matchKey: "paneer", name: "Paneer", categoryId: "dairy", storeId: "ravis-corner",
-                                         quantityValue: nil, quantityText: "400 g", purchaseCount: 3, lastPurchasedAt: .now)
+        let entry = RecentGroceryEntry(matchKey: "paneer", name: "Paneer", categoryId: "dairy", storeId: "ravis-corner",
+                                         quantityValue: nil, quantityText: "400 g", completionCount: 3, lastCompletedAt: .now)
         let created = GroceryItemService.addFromHistory([entry], to: list, context: context)
         let item = try XCTUnwrap(created.first)
         XCTAssertEqual(item.categoryId, "dairy")
@@ -182,14 +182,14 @@ final class Phase4Tests: XCTestCase {
         XCTAssertFalse(item.isCompleted)
     }
 
-    func testRecheckingSoonIsOnePurchase() {
+    func testRecheckingSoonIsOneCompletion() {
         let (store, url) = makeHistoryStore()
         defer { try? FileManager.default.removeItem(at: url) }
         let start = Date(timeIntervalSince1970: 10_000)
-        store.recordPurchase(name: "milk", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil, at: start)
-        store.recordPurchase(name: "milk", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil,
+        store.recordCompletion(name: "milk", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil, at: start)
+        store.recordCompletion(name: "milk", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil,
                              at: start.addingTimeInterval(60))
-        XCTAssertEqual(store.entries.first?.purchaseCount, 1)
+        XCTAssertEqual(store.entries.first?.completionCount, 1)
     }
 
     func testCheckOffRecordsIntoGivenStore() throws {
@@ -208,12 +208,103 @@ final class Phase4Tests: XCTestCase {
             try? FileManager.default.removeItem(at: sourceURL)
             try? FileManager.default.removeItem(at: targetURL)
         }
-        source.recordPurchase(name: "rice", categoryId: "pantry", storeId: nil, quantityValue: nil, quantityText: nil)
+        source.recordCompletion(name: "rice", categoryId: "pantry", storeId: nil, quantityValue: nil, quantityText: nil)
         let backup = try BackupService.makeBackup(context: context, historyStore: source)
         // Same device: lists already exist, but the history is new to `target`.
         let summary = BackupService.restore(backup, context: context, historyStore: target)
-        XCTAssertEqual(summary.historyEntriesAdded, 1)
+        XCTAssertEqual(summary.recentGroceriesAdded, 1)
         XCTAssertFalse(summary.isEmpty)
         XCTAssertEqual(target.entries.map(\.matchKey), ["rice"])
+    }
+
+    // MARK: Recent groceries: storage guarantees
+
+    func testCorruptFileIsMovedAsideAndHistoryStartsEmpty() throws {
+        let (store, url) = makeHistoryStore()
+        let quarantine = url.deletingPathExtension().appendingPathExtension("corrupt.json")
+        defer {
+            try? FileManager.default.removeItem(at: url)
+            try? FileManager.default.removeItem(at: quarantine)
+        }
+        try Data("{not json".utf8).write(to: url)
+        XCTAssertTrue(store.entries.isEmpty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: quarantine.path), "corrupt file kept for inspection")
+
+        store.recordCompletion(name: "milk", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil)
+        XCTAssertEqual(RecentGroceriesStore(fileURL: url).entries.map(\.matchKey), ["milk"])
+    }
+
+    func testClearDeletesTheFile() {
+        let (store, url) = makeHistoryStore()
+        store.recordCompletion(name: "milk", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+        store.clear()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        XCTAssertTrue(store.entries.isEmpty)
+        XCTAssertTrue(RecentGroceriesStore(fileURL: url).entries.isEmpty)
+    }
+
+    func testAccidentalCheckIsTakenBack() throws {
+        let (store, url) = makeHistoryStore()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let list = try XCTUnwrap(GroceryListService.createList(name: "Oops", context: context))
+        let item = try XCTUnwrap(GroceryItemService.addItems(name: "yogurt", to: list, context: context).first)
+        GroceryItemService.toggleComplete(item, context: context, historyStore: store)
+        XCTAssertEqual(store.entries.count, 1)
+        GroceryItemService.toggleComplete(item, context: context, historyStore: store)
+        XCTAssertTrue(store.entries.isEmpty, "check + immediate un-check leaves no trace")
+    }
+
+    func testRevertRestoresPreviousCompletion() {
+        let (store, url) = makeHistoryStore()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let day1 = Date(timeIntervalSince1970: 100_000)
+        let day5 = day1.addingTimeInterval(4 * 86_400)
+        store.recordCompletion(name: "eggs", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil, at: day1)
+        store.recordCompletion(name: "eggs", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil, at: day5)
+        XCTAssertEqual(store.entries.first?.completionCount, 2)
+        store.revertRecentCompletion(name: "eggs", at: day5.addingTimeInterval(30))
+        XCTAssertEqual(store.entries.first?.completionCount, 1)
+        XCTAssertEqual(store.entries.first?.lastCompletedAt, day1)
+        // Un-checking much later is not an accident and changes nothing.
+        store.revertRecentCompletion(name: "eggs", at: day5.addingTimeInterval(86_400))
+        XCTAssertEqual(store.entries.first?.completionCount, 1)
+    }
+
+    func testDeletingListsAndClearingCompletedKeepHistory() throws {
+        let (store, url) = makeHistoryStore()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let list = try XCTUnwrap(GroceryListService.createList(name: "Gone", context: context))
+        let item = try XCTUnwrap(GroceryItemService.addItems(name: "lentils", to: list, context: context).first)
+        GroceryItemService.toggleComplete(item, context: context, historyStore: store)
+        GroceryItemService.clearCompleted(in: list, context: context)
+        GroceryListService.deleteList(list, context: context)
+        XCTAssertEqual(store.entries.map(\.matchKey), ["lentil"])
+    }
+
+    func testRestoreNeverRemovesOrDowngradesHistory() throws {
+        let (store, url) = makeHistoryStore()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let newer = Date(timeIntervalSince1970: 50_000)
+        store.recordCompletion(name: "milk", categoryId: "dairy", storeId: "costco", quantityValue: nil, quantityText: nil, at: newer)
+        store.recordCompletion(name: "tea", categoryId: "beverages", storeId: nil, quantityValue: nil, quantityText: nil, at: newer)
+        var backup = try BackupService.makeBackup(context: context, historyStore: makeHistoryStore().0)
+        backup.recentGroceries = [
+            RecentGroceryEntry(matchKey: "milk", name: "Milk", categoryId: "beverages", storeId: nil,
+                               quantityValue: nil, quantityText: nil, completionCount: 1,
+                               lastCompletedAt: Date(timeIntervalSince1970: 1_000)),
+        ]
+        let summary = BackupService.restore(backup, context: context, historyStore: store)
+        XCTAssertEqual(summary.recentGroceriesAdded, 0)
+        XCTAssertEqual(Set(store.entries.map(\.matchKey)), ["milk", "tea"])
+        XCTAssertEqual(store.entries.first { $0.matchKey == "milk" }?.storeId, "costco", "newer local entry kept")
+    }
+
+    func testOlderBackupWithoutRecentGroceriesStillDecodes() throws {
+        let backup = try BackupService.makeBackup(context: context, historyStore: makeHistoryStore().0)
+        var json = try XCTUnwrap(String(data: BackupService.encode(backup), encoding: .utf8))
+        json = json.replacingOccurrences(of: "\"recentGroceries\"", with: "\"ignoredField\"")
+        let decoded = try BackupService.decode(Data(json.utf8))
+        XCTAssertNil(decoded.recentGroceries)
     }
 }

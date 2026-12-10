@@ -24,7 +24,7 @@ struct GroceriesBackup: Codable, Equatable {
     var categoryOrder: [String]?
     var learningRules: [BackupRule]
     /// Added in 2.0; absent in older backups.
-    var purchaseHistory: [PurchaseHistoryEntry]? = nil
+    var recentGroceries: [RecentGroceryEntry]? = nil
 
     struct BackupList: Codable, Equatable {
         var id: UUID
@@ -99,11 +99,11 @@ enum BackupService {
         var storesAdded = 0
         var categoriesAdded = 0
         var rulesAdded = 0
-        var historyEntriesAdded = 0
+        var recentGroceriesAdded = 0
 
         var isEmpty: Bool {
             listsAdded == 0 && storesAdded == 0 && categoriesAdded == 0 && rulesAdded == 0
-                && historyEntriesAdded == 0
+                && recentGroceriesAdded == 0
         }
     }
 
@@ -115,7 +115,7 @@ enum BackupService {
     static func makeBackup(
         context: ModelContext,
         now: Date = .now,
-        historyStore: PurchaseHistoryStore = .shared
+        historyStore: RecentGroceriesStore = .shared
     ) throws -> GroceriesBackup {
         let lists = try context.fetch(FetchDescriptor<GroceryList>(sortBy: [SortDescriptor(\.sortOrder)]))
         let stores = try context.fetch(FetchDescriptor<GroceryStore>(sortBy: [SortDescriptor(\.sortOrder)]))
@@ -178,7 +178,7 @@ enum BackupService {
                     updatedAt: rule.updatedAt
                 )
             },
-            purchaseHistory: historyStore.entries
+            recentGroceries: historyStore.entries
         )
     }
 
@@ -233,7 +233,7 @@ enum BackupService {
     static func restore(
         _ backup: GroceriesBackup,
         context: ModelContext,
-        historyStore: PurchaseHistoryStore = .shared
+        historyStore: RecentGroceriesStore = .shared
     ) -> RestoreSummary {
         let restorePlan = plan(backup, context: context, historyStore: historyStore)
         let existingItemIds = Set(((try? context.fetch(FetchDescriptor<GroceryItem>())) ?? []).map(\.id))
@@ -322,8 +322,8 @@ enum BackupService {
 
         PersistenceService.save(context: context, operation: "restore backup")
         var summary = restorePlan.summary
-        if let history = backup.purchaseHistory, !history.isEmpty {
-            summary.historyEntriesAdded = historyStore.merge(history)
+        if let history = backup.recentGroceries, !history.isEmpty {
+            summary.recentGroceriesAdded = historyStore.merge(history)
         }
 
         return summary
@@ -341,7 +341,7 @@ enum BackupService {
     private static func plan(
         _ backup: GroceriesBackup,
         context: ModelContext,
-        historyStore: PurchaseHistoryStore = .shared
+        historyStore: RecentGroceriesStore = .shared
     ) -> Plan {
         let existingListIds = Set(((try? context.fetch(FetchDescriptor<GroceryList>())) ?? []).map(\.id))
         let existingStoreIds = Set(((try? context.fetch(FetchDescriptor<GroceryStore>())) ?? []).map(\.id))
@@ -383,8 +383,8 @@ enum BackupService {
         plan.summary.rulesAdded = plan.rulesToAdd.count
 
         let knownHistoryKeys = Set(historyStore.entries.map(\.matchKey))
-        plan.summary.historyEntriesAdded = Set(
-            (backup.purchaseHistory ?? []).map(\.matchKey)
+        plan.summary.recentGroceriesAdded = Set(
+            (backup.recentGroceries ?? []).map(\.matchKey)
         ).subtracting(knownHistoryKeys).count
 
         return plan

@@ -137,7 +137,7 @@ struct SettingsView: View {
                 confirmClearHistory = true
             } label: {
                 SettingsRow(
-                    title: "Clear Recent Items",
+                    title: "Clear Recent Groceries",
                     subtitle: "Forget the groceries suggested from past shopping.",
                     icon: "clock.arrow.circlepath",
                     iconColor: AppColors.accentDestructive,
@@ -146,12 +146,12 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
             .confirmationDialog(
-                "Clear recent items?",
+                "Clear recent groceries?",
                 isPresented: $confirmClearHistory,
                 titleVisibility: .visible
             ) {
-                Button("Clear Recent Items", role: .destructive) {
-                    PurchaseHistoryStore.shared.clear()
+                Button("Clear Recent Groceries", role: .destructive) {
+                    RecentGroceriesStore.shared.clear()
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {

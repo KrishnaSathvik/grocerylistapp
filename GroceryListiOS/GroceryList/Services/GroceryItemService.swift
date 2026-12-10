@@ -134,7 +134,7 @@ enum GroceryItemService {
     static func toggleComplete(
         _ item: GroceryItem,
         context: ModelContext,
-        historyStore: PurchaseHistoryStore = .shared
+        historyStore: RecentGroceriesStore = .shared
     ) -> Bool {
         item.isCompleted.toggle()
         item.completedAt = item.isCompleted ? .now : nil
@@ -143,13 +143,16 @@ enum GroceryItemService {
         }
         let saved = PersistenceService.save(context: context, operation: "toggle item completion")
         if saved, item.isCompleted {
-            historyStore.recordPurchase(
+            historyStore.recordCompletion(
                 name: item.name,
                 categoryId: item.categoryId,
                 storeId: item.storeId,
                 quantityValue: item.quantityValue,
                 quantityText: item.quantityText
             )
+        } else if saved {
+            // Un-checked right after checking: an accidental tap, not a completion.
+            historyStore.revertRecentCompletion(name: item.name)
         }
         return saved
     }
@@ -158,7 +161,7 @@ enum GroceryItemService {
     /// quantity (no re-parsing, so custom stores and corrected categories survive).
     @discardableResult
     static func addFromHistory(
-        _ entries: [PurchaseHistoryEntry],
+        _ entries: [RecentGroceryEntry],
         to list: GroceryList,
         context: ModelContext
     ) -> [GroceryItem] {
@@ -185,7 +188,7 @@ enum GroceryItemService {
             sortOrder += 1
         }
         touchList(list)
-        PersistenceService.save(context: context, operation: "add recent items")
+        PersistenceService.save(context: context, operation: "add recent groceries")
         return created
     }
 

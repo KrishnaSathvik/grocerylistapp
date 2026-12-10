@@ -108,13 +108,11 @@ Branch `claude/great-clarke-pw0uvu`. Audit IDs refer to `BASELINE_AUDIT.md`; sta
   - A header button swaps quick add for a search field.
   - `ListDetailViewModel.item(_:matches:)` matches case- and accent-insensitively on name, notes, quantity, category label and store label.
   - Picked-up matches are always shown.
-- **Recent items** (`c96a7f2`):
-  - `PurchaseHistoryStore` is a JSON file at `Application Support/purchase_history.json`, capped at 300 entries and protected by a lock. An item is recorded when it is checked off.
-  - **Why not a SwiftData model?** List items are hard-deleted, so history needs its own storage. Adding a model would force the first migration of the shipping store, which can't be upgrade-tested here.
-  - `GroceryItemService.addFromHistory` adds items without re-parsing, so custom stores and corrected categories survive.
-  - In the UI, `RecentItemChips` sit in the quick-add slot, and List Options gains "Add Recent Items" (`RecentItemsSheet`).
-  - Backups carry an optional `purchaseHistory` that restore merges. Older backups still decode.
-  - More › Sharing & Data gains Clear Recent Items, and the privacy text was updated.
+- **Recent Groceries** (`c96a7f2`; renamed and hardened later — see section 8):
+  - `RecentGroceriesStore` is a JSON file at `Application Support/recent_groceries.json`, capped at 300 entries and protected by a lock. An item is recorded when it is checked off. Checking off is not proof of purchase, so the feature is named "Recent Groceries" / "checked off N×", never "purchase history".
+  - In the UI, `RecentItemChips` sit in the quick-add slot, and List Options gains "Add Recent Groceries" (`RecentGroceriesSheet`): a searchable multi-select picker that adds the chosen groceries to the current list. It is **not** a "repeat previous shopping trip" flow: trips are not recorded, so there is nothing to replay.
+  - Backups carry an optional `recentGroceries` array that restore merges. Older backups still decode.
+  - More › Sharing & Data gains Clear Recent Groceries, and the privacy text (in-app and `public/privacy`) was updated.
 
 ## 7. Project and repository
 - `PrivacyInfo.xcprivacy`:
@@ -124,3 +122,16 @@ Branch `claude/great-clarke-pw0uvu`. Audit IDs refer to `BASELINE_AUDIT.md`; sta
   - Registered as an app resource.
 - `project.yml` mirrors the shipping `.xcodeproj`: team, entitlements, display name, camera string, test target, Swift 5.0. `scripts/generate-xcodeproj.py` is removed because it would have changed the bundle id.
 - Removed the committed `.playwright-mcp/` logs and `qr-modal.png`, and ignored them. Git history is not rewritten.
+
+## 8. Release hardening (iOS, after Phase 4 review)
+
+### Recent Groceries storage
+- Renamed throughout: `PurchaseHistoryStore` → `RecentGroceriesStore`, `PurchaseHistoryEntry` → `RecentGroceryEntry`, `purchaseCount` → `completionCount`, `lastPurchasedAt` → `lastCompletedAt`, file `purchase_history.json` → `recent_groceries.json`, backup key `purchaseHistory` → `recentGroceries`. The Phase 4 build was never released, so no shipped file or backup uses the old names.
+- **Atomic writes:** `Data.write(options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])`. A crash mid-write leaves the previous file intact.
+- **Data protection:** file protection class "until first user authentication", matching the default for app data, so it remains readable for background work after the first unlock.
+- **Device backup:** the file is in Application Support and is *not* excluded from iCloud/computer backups, like the rest of the app's data. It's never uploaded by the app.
+- **Corruption:** an undecodable file is moved to `recent_groceries.corrupt.json` (not overwritten) and history starts empty; the next check-off writes a fresh file.
+- **Clear:** More › Sharing & Data › Clear Recent Groceries empties the cache and deletes the file.
+- **Counts:** `completionCount` counts separate check-offs. Re-checking within 10 minutes is the same completion; un-checking within 10 minutes (`revertRecentCompletion`) takes the check-off back — the entry is removed if it was the first, otherwise the count and date are restored from `previousCompletedAt`. Un-checking later leaves history alone.
+- **List deletion / Clear Completed** never touch history. **Restore** merges: entries are only added, or replaced by a *newer* entry with the same key; nothing is removed or downgraded.
+- **Test isolation:** every test that writes history passes its own temp-file store; `.shared` is only the production default.

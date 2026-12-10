@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// One row of recently bought groceries under the quick-add bar; tap to add.
+/// One row of recently checked-off groceries under the quick-add bar; tap to add.
 struct RecentItemChips: View {
-    let entries: [PurchaseHistoryEntry]
-    let onAdd: (PurchaseHistoryEntry) -> Void
+    let entries: [RecentGroceryEntry]
+    let onAdd: (RecentGroceryEntry) -> Void
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -31,7 +31,7 @@ struct RecentItemChips: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Add \(entry.name)")
-                    .accessibilityHint("Recently bought")
+                    .accessibilityHint("Recently checked off")
                 }
             }
         }

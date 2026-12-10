@@ -1,14 +1,14 @@
 import SwiftUI
 import SwiftData
 
-/// "Add Recent Items": pick groceries bought before and add them to this list.
-struct RecentItemsSheet: View {
+/// "Add Recent Groceries": pick groceries checked off before and add them to this list.
+struct RecentGroceriesSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     let list: GroceryList
-    let onAdd: ([PurchaseHistoryEntry]) -> Void
+    let onAdd: ([RecentGroceryEntry]) -> Void
 
-    @State private var entries: [PurchaseHistoryEntry] = []
+    @State private var entries: [RecentGroceryEntry] = []
     @State private var selectedKeys: Set<String> = []
     @State private var searchText = ""
 
@@ -16,13 +16,13 @@ struct RecentItemsSheet: View {
         DuplicateItemDetector.openItemKeys(in: list)
     }
 
-    private var filteredEntries: [PurchaseHistoryEntry] {
+    private var filteredEntries: [RecentGroceryEntry] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return entries }
         return entries.filter { $0.name.localizedStandardContains(query) }
     }
 
-    private var selectableEntries: [PurchaseHistoryEntry] {
+    private var selectableEntries: [RecentGroceryEntry] {
         filteredEntries.filter { !openKeys.contains($0.matchKey) }
     }
 
@@ -31,7 +31,7 @@ struct RecentItemsSheet: View {
             Group {
                 if entries.isEmpty {
                     ContentUnavailableView(
-                        "No recent items yet",
+                        "No recent groceries yet",
                         systemImage: "clock.arrow.circlepath",
                         description: Text("Items you check off while shopping show up here, so you can add them again next time.")
                     )
@@ -46,10 +46,10 @@ struct RecentItemsSheet: View {
                             Text("Swipe to remove an item from your history. History stays on this device.")
                         }
                     }
-                    .searchable(text: $searchText, prompt: "Search recent items")
+                    .searchable(text: $searchText, prompt: "Search recent groceries")
                 }
             }
-            .navigationTitle("Recent Items")
+            .navigationTitle("Recent Groceries")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -77,7 +77,7 @@ struct RecentItemsSheet: View {
                 }
             }
             .onAppear {
-                entries = PurchaseHistoryStore.shared.recent(limit: PurchaseHistoryStore.maxEntries)
+                entries = RecentGroceriesStore.shared.recent(limit: RecentGroceriesStore.maxEntries)
             }
         }
         .adaptiveSheetPresentation(.page)
@@ -88,7 +88,7 @@ struct RecentItemsSheet: View {
     }
 
     @ViewBuilder
-    private func row(for entry: PurchaseHistoryEntry) -> some View {
+    private func row(for entry: RecentGroceryEntry) -> some View {
         let onList = openKeys.contains(entry.matchKey)
         let isSelected = selectedKeys.contains(entry.matchKey)
         Button {
@@ -123,7 +123,7 @@ struct RecentItemsSheet: View {
         .accessibilityHint(onList ? "Already on this list" : "")
     }
 
-    private func detail(for entry: PurchaseHistoryEntry, onList: Bool) -> String {
+    private func detail(for entry: RecentGroceryEntry, onList: Bool) -> String {
         var parts: [String] = []
         if onList { parts.append("On list") }
         if let text = entry.quantityText, !text.isEmpty {
@@ -135,14 +135,14 @@ struct RecentItemsSheet: View {
         if let storeId = entry.storeId {
             parts.append(SeedData.storeLabel(for: storeId))
         }
-        parts.append(entry.purchaseCount == 1 ? "bought once" : "bought \(entry.purchaseCount)×")
+        parts.append(entry.completionCount == 1 ? "checked off once" : "checked off \(entry.completionCount)×")
         return parts.joined(separator: " · ")
     }
 
     private func forget(at offsets: IndexSet) {
         let keys = offsets.map { filteredEntries[$0].matchKey }
         for key in keys {
-            PurchaseHistoryStore.shared.remove(matchKey: key)
+            RecentGroceriesStore.shared.remove(matchKey: key)
             selectedKeys.remove(key)
         }
         entries.removeAll { keys.contains($0.matchKey) }

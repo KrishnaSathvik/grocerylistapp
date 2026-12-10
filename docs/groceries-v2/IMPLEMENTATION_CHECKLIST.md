@@ -54,7 +54,7 @@ IDs refer to the audit. Status: `[ ]` todo · `[x]` done in source · `[~]` part
 - [x] Quick add keeps the keyboard up; batch toast + VoiceOver announcement; stable helper/preview slot — `26e6524` ⏳
 - [x] Duplicate detection on quick add (open items, simple plurals; Add Again / Add Only New / Cancel) — `ae6857c` ⏳
 - [x] Search within a list (header button; name, notes, quantity, category, store) — `e8280d9` ⏳
-- [x] Recent items: on-device purchase history (JSON file, 300 max), quick-add chips, Add Recent Items sheet, backup + clear — `c96a7f2`, review fixes `8b36473` ⏳
+- [x] Recent Groceries: on-device list of recently checked-off items (JSON file, 300 max), quick-add chips, Add Recent Groceries picker, backup + clear (not a purchase history, not a repeat-trip flow) — `c96a7f2`, review fixes `8b36473` ⏳
 - [ ] Not done: duplicate check for import-add and Move-to-list; check-off behaviour (rows jumping, whole-row tap); unit-quantity stepper; keep-screen-awake in shopping
 
 ## Phase 5 — Release

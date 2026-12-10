@@ -148,7 +148,7 @@ private struct ListOptionsSheet: View {
             ScrollView {
                 VStack(spacing: 0) {
                     optionRow(
-                        title: "Add Recent Items",
+                        title: "Add Recent Groceries",
                         systemImage: "clock.arrow.circlepath",
                         action: onAddRecent
                     )

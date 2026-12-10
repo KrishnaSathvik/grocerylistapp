@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// Finds items the user is about to add that are already waiting to be bought on the
+/// Finds items the user is about to add that are still waiting to be picked up on the
 /// list. Picked-up items don't count: buying something again is normal.
 enum DuplicateItemDetector {
     struct Match: Equatable {

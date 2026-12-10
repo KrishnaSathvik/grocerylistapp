@@ -227,7 +227,7 @@ struct ListDetailView: View {
             if !isShowing { addItemPrefill = "" }
         }
         .adaptiveSheet(isPresented: $showRecentItems) {
-            RecentItemsSheet(list: list) { entries in
+            RecentGroceriesSheet(list: list) { entries in
                 viewModel.addRecent(entries, to: list, context: modelContext)
             }
         }
@@ -258,9 +258,9 @@ struct ListDetailView: View {
         list.items.filter { !$0.isCompleted && !$0.isArchived }
     }
 
-    /// Recently bought groceries that aren't already waiting on this list.
-    private var recentSuggestions: [PurchaseHistoryEntry] {
-        PurchaseHistoryStore.shared.recent(limit: 8, excludingKeys: DuplicateItemDetector.openItemKeys(in: list))
+    /// Recently checked-off groceries that aren't already waiting on this list.
+    private var recentSuggestions: [RecentGroceryEntry] {
+        RecentGroceriesStore.shared.recent(limit: 8, excludingKeys: DuplicateItemDetector.openItemKeys(in: list))
     }
 
     private var selectableItems: [GroceryItem] {

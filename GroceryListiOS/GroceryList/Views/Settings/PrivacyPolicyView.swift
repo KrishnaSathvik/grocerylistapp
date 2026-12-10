@@ -38,8 +38,8 @@ struct PrivacyPolicyView: View {
                     )
 
                     policySection(
-                        title: "Recent items",
-                        body: "To suggest groceries you buy often, the app remembers items you check off (name, category, store, quantity). This history stays on your device, is included in backups you export, and can be cleared in More › Sharing & Data."
+                        title: "Recent groceries",
+                        body: "To suggest groceries again, the app remembers up to 300 items you have checked off (name, category, store, quantity, how often and when). It does not know whether you bought them. This stays on your device, is included in backups you export, and can be cleared in More › Sharing & Data › Clear Recent Groceries."
                     )
 
                     policySection(
