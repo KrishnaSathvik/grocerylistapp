@@ -3,4 +3,5 @@ dist
 .vercel
 *.local
 .DS_Store
-docs
+docs/*
+!docs/groceries-v2/
