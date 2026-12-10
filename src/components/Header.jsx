@@ -14,7 +14,7 @@ export default function Header({ itemCount, filteredLeft, viewMode, onToggleView
               title={viewMode === "list" ? "Group by store" : "Back to list"}>
               {viewMode === "list" ? "By Store" : "List View"}
             </button>
-            <button className="g-share" onClick={onShare} style={{ width: 28, height: 28, borderRadius: "50%", border: `1.5px solid var(--border-btn)`, background: "transparent", color: "var(--ink-soft)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all .15s", padding: 0, flexShrink: 0 }} title="Share">
+            <button className="g-share" onClick={onShare} aria-label="Share list" style={{ width: 28, height: 28, borderRadius: "50%", border: `1.5px solid var(--border-btn)`, background: "transparent", color: "var(--ink-soft)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all .15s", padding: 0, flexShrink: 0 }} title="Share">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
             </button>
           </div>

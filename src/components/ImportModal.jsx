@@ -1,4 +1,9 @@
+import { useRef } from "react";
+import useDialogKeys from "./useDialogKeys";
+
 export default function ImportModal({ itemCount, onAdd, onReplace, onCancel }) {
+  const addRef = useRef(null);
+  useDialogKeys(onCancel, addRef);
   return (
     <div onClick={onCancel} style={{
       position: "fixed", inset: 0, zIndex: 950,
@@ -6,21 +11,21 @@ export default function ImportModal({ itemCount, onAdd, onReplace, onCancel }) {
       alignItems: "center", justifyContent: "center",
       animation: "fadeIn .15s ease", padding: 20,
     }}>
-      <div onClick={e => e.stopPropagation()} style={{
+      <div onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="import-modal-title" aria-describedby="import-modal-desc" style={{
         width: "100%", maxWidth: 340, background: "var(--paper)",
         borderRadius: 14, padding: "28px 24px 20px",
         boxShadow: "0 8px 32px rgba(0,0,0,.2)",
         animation: "fadeIn .2s ease", textAlign: "center",
       }}>
-        <span style={{ fontSize: 40, display: "block", marginBottom: 8 }}>📥</span>
-        <p style={{ fontSize: 16, fontWeight: 700, color: "var(--ink)", fontFamily: "'DM Sans', sans-serif", marginBottom: 6 }}>
+        <span aria-hidden="true" style={{ fontSize: 40, display: "block", marginBottom: 8 }}>📥</span>
+        <p id="import-modal-title" style={{ fontSize: 16, fontWeight: 700, color: "var(--ink)", fontFamily: "'DM Sans', sans-serif", marginBottom: 6 }}>
           Incoming grocery list
         </p>
-        <p style={{ fontSize: 13, color: "var(--ink-muted)", fontFamily: "'DM Sans', sans-serif", marginBottom: 20 }}>
+        <p id="import-modal-desc" style={{ fontSize: 13, color: "var(--ink-muted)", fontFamily: "'DM Sans', sans-serif", marginBottom: 20 }}>
           {itemCount} item{itemCount !== 1 ? "s" : ""} from a shared link
         </p>
 
-        <button onClick={onAdd} style={btnStyle("#4a7c59", "#fff")}>
+        <button ref={addRef} onClick={onAdd} style={btnStyle("#4a7c59", "#fff")}>
           Add to my list
         </button>
         <button onClick={onReplace} style={btnStyle("var(--ink)", "var(--paper)")}>

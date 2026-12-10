@@ -1,4 +1,9 @@
+import { useRef } from "react";
+import useDialogKeys from "./useDialogKeys";
+
 export default function ShareSheet({ onCopyText, onShareLink, onShowQR, onClose }) {
+  const firstRef = useRef(null);
+  useDialogKeys(onClose, firstRef);
   return (
     <div onClick={onClose} style={{
       position: "fixed", inset: 0, zIndex: 900,
@@ -6,15 +11,15 @@ export default function ShareSheet({ onCopyText, onShareLink, onShowQR, onClose 
       alignItems: "flex-end", justifyContent: "center",
       animation: "fadeIn .15s ease",
     }}>
-      <div onClick={e => e.stopPropagation()} style={{
+      <div onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="share-sheet-title" style={{
         width: "100%", maxWidth: 520, background: "var(--paper)",
         borderRadius: "16px 16px 0 0", padding: "20px 24px 28px",
         animation: "sheetUp .25s ease",
       }}>
-        <p style={{ fontSize: 15, fontWeight: 600, color: "var(--ink)", fontFamily: "'DM Sans', sans-serif", marginBottom: 16 }}>Share your list</p>
+        <p id="share-sheet-title" style={{ fontSize: 15, fontWeight: 600, color: "var(--ink)", fontFamily: "'DM Sans', sans-serif", marginBottom: 16 }}>Share your list</p>
 
-        <button onClick={onCopyText} style={optionStyle}>
-          <span style={{ fontSize: 20 }}>📋</span>
+        <button ref={firstRef} onClick={onCopyText} style={optionStyle}>
+          <span aria-hidden="true" style={{ fontSize: 20 }}>📋</span>
           <div>
             <span style={labelStyle}>Copy as text</span>
             <span style={descStyle}>Plain text with checkmarks</span>
@@ -22,7 +27,7 @@ export default function ShareSheet({ onCopyText, onShareLink, onShowQR, onClose 
         </button>
 
         <button onClick={onShareLink} style={optionStyle}>
-          <span style={{ fontSize: 20 }}>🔗</span>
+          <span aria-hidden="true" style={{ fontSize: 20 }}>🔗</span>
           <div>
             <span style={labelStyle}>Share as link</span>
             <span style={descStyle}>Anyone with the link can import</span>
@@ -30,7 +35,7 @@ export default function ShareSheet({ onCopyText, onShareLink, onShowQR, onClose 
         </button>
 
         <button onClick={onShowQR} style={optionStyle}>
-          <span style={{ fontSize: 20 }}>📱</span>
+          <span aria-hidden="true" style={{ fontSize: 20 }}>📱</span>
           <div>
             <span style={labelStyle}>Show QR code</span>
             <span style={descStyle}>Scan to import on another device</span>
