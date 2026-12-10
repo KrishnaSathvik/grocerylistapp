@@ -15,7 +15,7 @@ struct CategoriesTabView: View {
 
     private var categoryGroups: [ListGroupingService.CategoryGroup] {
         guard let activeList else { return [] }
-        return ListGroupingService.displayCategoryGroups(items: activeList.items, includeCompleted: false)
+        return ListGroupingService.displayCategoryGroups(items: activeList.items, includeCompleted: true)
     }
 
     private var groupsWithItems: [ListGroupingService.CategoryGroup] {

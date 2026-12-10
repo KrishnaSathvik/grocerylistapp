@@ -343,10 +343,17 @@ enum GroupedSectionKind {
 }
 
 /// Unified read-only group card for Store and Categories tabs.
+/// `items` should include picked-up items so progress and "picked up" counts are real;
+/// only items still to buy are listed unless `showsCompletedRows` is set.
 struct GroupedSummaryCard: View {
     let kind: GroupedSectionKind
     let itemCount: Int
     let items: [GroceryItem]
+    var showsCompletedRows = false
+
+    private var rowItems: [GroceryItem] {
+        showsCompletedRows ? items : items.filter { !$0.isCompleted }
+    }
 
     private let horizontalPadding: CGFloat = 14
     private let iconSize: CGFloat = 44
@@ -357,20 +364,20 @@ struct GroupedSummaryCard: View {
                 .padding(.horizontal, horizontalPadding)
                 .padding(.vertical, 12)
 
-            if !items.isEmpty {
+            if !rowItems.isEmpty {
                 Divider()
                     .overlay(AppColors.cardBorder)
                     .padding(.leading, horizontalPadding)
 
                 VStack(spacing: 0) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    ForEach(Array(rowItems.enumerated()), id: \.element.id) { index, item in
                         GroupedItemRow(
                             item: item,
                             metadataMode: kind.metadataMode,
                             style: .nested
                         )
 
-                        if index < items.count - 1 {
+                        if index < rowItems.count - 1 {
                             Divider()
                                 .overlay(AppColors.cardBorder)
                         }

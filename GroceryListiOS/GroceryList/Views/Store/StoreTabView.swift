@@ -27,7 +27,7 @@ struct StoreTabView: View {
             items: activeList.items,
             storeOrder: allStores.map(\.id),
             storeLabels: storeLabels,
-            includeCompleted: AppSettings.showCompletedInStoreView
+            includeCompleted: true
         )
     }
 
@@ -74,7 +74,8 @@ struct StoreTabView: View {
                                                 label: group.label
                                             ),
                                             itemCount: group.items.count,
-                                            items: group.items
+                                            items: group.items,
+                                            showsCompletedRows: AppSettings.showCompletedInStoreView
                                         )
                                     }
                                     .buttonStyle(.plain)
