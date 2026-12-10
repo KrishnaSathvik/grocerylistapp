@@ -14,48 +14,50 @@ IDs refer to the audit. Status: `[ ]` todo · `[x]` done in source · `[~]` part
 - Short links `/s/<id>`: new ids 12 chars; readers accept 6–12.
 
 ## Phase 1 — Data safety & critical fixes
-- [ ] Replace-import: confirmation naming the destination list + Undo restore (iOS)
-- [ ] Import with no lists creates a new list instead of discarding (B-8)
-- [ ] Database error screen: Try Again, export data files, reset only after confirmation, and reset moves files aside instead of deleting
-- [ ] Real backup & restore (JSON export/import, additive restore — never deletes)
-- [ ] `VersionedSchema` V1 + migration plan matching the shipping schema ⏳ upgrade test from 1.0.1 store
-- [ ] Web crash fixes: QR overflow (W-2), import validation (W-3), localStorage guard (W-8), error boundary
-- [ ] Web "Replace my list" confirmation
+- [x] Replace-import: confirmation naming the destination list + Undo restore (iOS) — `e1f1a1c` ⏳
+- [x] Import with no lists creates a new list instead of discarding (B-8) — `e1f1a1c` ⏳
+- [x] Database error screen: Try Again, export data files, reset only after confirmation, files moved aside not deleted — `a454863` ⏳
+- [x] Real backup & restore (JSON export/import, additive restore — never deletes) — `8159ee6` ⏳
+- [x] `VersionedSchema` V1 + migration plan matching the shipping schema — `a454863` ⏳ upgrade test from a 1.0.1 store
+- [x] Web crash fixes: QR overflow (W-2), import validation (W-3), localStorage guard (W-8), error boundary — `ce1dd64`
+- [x] Web "Replace my list" confirmation — `ce1dd64`
 
 ## Phase 2 — Parser & sharing correctness
-- [ ] "and" splitting protects grocery phrases / catalog items / store names (B-2)
-- [ ] "in/at/from" only creates stores for known stores or store-like names (B-1)
-- [ ] Trailing store alias doesn't eat food names ("brussels sprouts") (B-3)
-- [ ] Learned rules: whole-word matching; record only on explicit category change (B-4)
-- [ ] Deterministic category ties (B-5)
-- [ ] Quantity parser: "1 milk", "1/2 lb ham", "size 3" (B-11)
-- [ ] Unit quantities survive links (`u` key) (B-6)
-- [ ] Unicode-safe links both directions (B-9)
-- [ ] Short-link failures show a message (B-7)
-- [ ] Share sheet uploads only on explicit Share Link tap; QR offline when it fits (B-10)
-- [ ] QR scanner recognizes codes without tapping (U-5)
-- [ ] ShareLinkService builds payload on main actor; items in sort order
-- [ ] Share API: 12-char ids, `nx` collision retry, validation, 400/413, rate limiting, noindex
-- [ ] Remove Vercel Analytics; privacy policy + README accuracy
-- [ ] Regression tests (XCTest ⏳; web `node --test` runnable)
+- [x] "and" splitting protects grocery phrases / catalog items / store names (B-2) — `8713bf1` ⏳
+- [x] "in/at/from" only creates stores for known stores or store-like names (B-1) — `8713bf1` ⏳
+- [x] Trailing store alias doesn't eat food names ("brussels sprouts") (B-3) — `8713bf1` ⏳
+- [x] Learned rules: whole-word matching; record only on explicit category change (B-4) — `8713bf1` ⏳
+- [x] Deterministic category ties (B-5) — `8713bf1` ⏳
+- [x] Quantity parser: "1 milk", "1/2 lb ham", "size 3" (B-11) — `8713bf1` ⏳
+- [x] Unit quantities survive links (`u` key) (B-6) — iOS `3478079` ⏳, web `ce1dd64`
+- [x] Unicode-safe links both directions (B-9) — iOS `3478079` ⏳, web `ce1dd64`
+- [x] Short-link failures show a message (B-7) — `e1f1a1c` ⏳
+- [x] Share sheet uploads only on explicit Send Link; QR offline when it fits (B-10) — `3478079` ⏳
+- [x] QR scanner recognizes Groceries codes without tapping (U-5) — `3478079` ⏳ device test
+- [x] ShareLinkService builds payload on main actor; items in sort order; payload clipped to server limits — `3478079` ⏳
+- [x] Share API: 12-char ids, `nx` collision retry, validation, 400/413, rate limiting, noindex — `597a33f` ⏳ live KV
+- [x] Remove Vercel Analytics; privacy policy + README accuracy — `e5987ef`; in-app privacy text `3478079`
+- [~] Regression tests: web `node --test` 84/84 run; XCTest written ⏳ not run
 
 ## Phase 3 — Existing UX fixes
-- [ ] Dark-mode contrast of undo banner / toast (U-1)
-- [ ] Stores/Categories progress counts include completed items (U-2)
-- [ ] Custom store display names (U-3)
-- [ ] Edit sheet preview follows draft name (U-4)
-- [ ] Duplicate custom category feedback (U-6)
-- [ ] Focused "Picked up" header accessibility (U-7)
-- [ ] Duplicate menu actions (U-8)
-- [ ] Fix multi-delete undo (B-13), then evaluate exposing selection, bulk actions, reorder, filters
+- [x] Dark-mode contrast of undo banner / toasts (U-1) — `324a238` ⏳ screenshot
+- [x] Stores/Categories progress counts include completed items (U-2) — `c03a1eb` ⏳
+- [x] Custom store display names (U-3) — `b03b805` ⏳
+- [x] Edit sheet preview follows draft name (U-4) — `79cae8c` ⏳
+- [x] Duplicate custom category feedback (U-6) — `79cae8c` ⏳
+- [x] Focused "Picked up" header accessibility (U-7) — `79cae8c` ⏳ VoiceOver
+- [x] Duplicate menu actions merged (U-8) — `79cae8c`
+- [x] Multi-delete undo (B-13); Select Items + Reorder Items exposed via List Options — `f5ddf81` ⏳
+- [ ] **Decision:** filter pills (All / By Store / By Category) in list detail — left unexposed (duplicates the Stores/Categories tabs)
 
-## Phase 4 — Modernization & features
+## Phase 4 — Modernization & features (not started)
 - [ ] Quick-add keyboard retention, batch feedback, layout stability
 - [ ] Search, duplicate detection, recent groceries (history model), repeat shopping
 
 ## Phase 5 — Release
-- [ ] `PrivacyInfo.xcprivacy`
-- [ ] Reconcile `project.yml` / remove stale generator against shipping project
-- [ ] SEO: sitemap, canonical, robots, 404s, metadata
-- [ ] Repo cleanup
-- [ ] ⏳ Xcode build + XCTest, simulator screenshots, upgrade test, VoiceOver/Dynamic Type, App Store assets
+- [x] `PrivacyInfo.xcprivacy` — `6bef40c` ⏳ App Store Connect privacy labels must match
+- [x] Reconcile `project.yml`; stale `generate-xcodeproj.py` removed — `6bef40c` ⏳ `xcodegen` not run
+- [x] SEO: sitemap, canonical, robots, 404, `/s/` noindex, metadata — `3ad6aa5` ⏳ Vercel preview
+- [x] Repo cleanup (Playwright logs, stray screenshot) — `4383980`
+- [ ] ⏳ Xcode build + XCTest, simulator screenshots, upgrade test from 1.0.1, VoiceOver/Dynamic Type, App Store assets
+- [ ] Deploy web/API (needs owner approval) · submit iOS build (needs owner approval)
