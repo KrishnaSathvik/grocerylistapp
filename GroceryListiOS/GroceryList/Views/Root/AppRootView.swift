@@ -14,6 +14,21 @@ struct AppRootView: View {
     )
     private var lists: [GroceryList]
 
+    /// Undo record captured while the import sheet is still on screen.
+    @State private var stagedReplaceUndo: ListImportService.ReplaceUndo?
+    /// Shown as an alert once the sheet has fully dismissed.
+    @State private var pendingReplaceUndo: ListImportService.ReplaceUndo?
+
+    private enum ImportMode {
+        case add
+        case replace
+        case newList
+    }
+
+    private var destinationList: GroceryList? {
+        ActiveListResolver.resolve(from: lists)
+    }
+
     private var colorScheme: ColorScheme? {
         AppColorSchemePreference(rawValue: colorSchemeRaw)?.colorScheme
     }
@@ -34,14 +49,35 @@ struct AppRootView: View {
                 _ = await importCoordinator.loadAsync(from: url.absoluteString)
             }
         }
-        .sheet(isPresented: importSheetPresented) {
+        .sheet(isPresented: importSheetPresented, onDismiss: {
+            if let staged = stagedReplaceUndo {
+                stagedReplaceUndo = nil
+                pendingReplaceUndo = staged
+            }
+        }) {
             if let items = importCoordinator.pendingItems {
                 ImportConfirmSheet(
                     items: items,
-                    onAdd: { applyImport(replace: false, items: items) },
-                    onReplace: { applyImport(replace: true, items: items) }
+                    destinationListName: destinationList?.name,
+                    destinationItemCount: destinationList?.totalItemCount ?? 0,
+                    onAdd: { applyImport(.add, items: items) },
+                    onReplace: { applyImport(.replace, items: items) },
+                    onCreateNew: { applyImport(.newList, items: items) }
                 )
             }
+        }
+        .alert(
+            "Items Replaced",
+            isPresented: Binding(
+                get: { pendingReplaceUndo != nil },
+                set: { if !$0 { pendingReplaceUndo = nil } }
+            ),
+            presenting: pendingReplaceUndo
+        ) { undo in
+            Button("Undo Replace") { undoReplace(undo) }
+            Button("Keep Imported Items", role: .cancel) {}
+        } message: { undo in
+            Text("\u{201C}\(undo.listName)\u{201D} now contains the imported items. \(undo.removed.count) previous item\(undo.removed.count == 1 ? " was" : "s were") removed — tap Undo Replace to bring \(undo.removed.count == 1 ? "it" : "them") back.")
         }
         .alert("Import", isPresented: Binding(
             get: { importCoordinator.statusMessage != nil && importCoordinator.pendingItems == nil },
@@ -60,20 +96,34 @@ struct AppRootView: View {
         )
     }
 
-    private func applyImport(replace: Bool, items: [ImportedListItem]) {
-        guard let list = ActiveListResolver.resolve(from: lists) else {
-            importCoordinator.statusMessage = "Create a list before importing."
-            importCoordinator.clearPending()
-            return
-        }
+    private func applyImport(_ mode: ImportMode, items: [ImportedListItem]) {
+        let sharedName = importCoordinator.pendingListName
+        defer { importCoordinator.clearPending() }
 
-        if replace {
-            ListImportService.replaceItems(items, in: list, context: modelContext)
-        } else {
+        switch (mode, destinationList) {
+        case (.add, let list?):
             ListImportService.addItems(items, to: list, context: modelContext)
+        case (.replace, let list?):
+            let undo = ListImportService.replaceItems(items, in: list, context: modelContext)
+            if !undo.removed.isEmpty {
+                stagedReplaceUndo = undo
+            }
+        case (.newList, _), (_, nil):
+            // No destination (or the user asked for a new list): never discard the import.
+            let trimmed = sharedName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let name = trimmed.isEmpty ? "Shared List" : trimmed
+            guard let list = GroceryListService.importSharedList(name: name, items: items, context: modelContext) else {
+                importCoordinator.statusMessage = "The list couldn't be saved. Please try again."
+                return
+            }
+            ActiveListResolver.setActive(list)
         }
-        importCoordinator.clearPending()
         HapticsService.importSuccess()
+    }
+
+    private func undoReplace(_ undo: ListImportService.ReplaceUndo) {
+        guard let list = lists.first(where: { $0.id == undo.listId }) else { return }
+        ListImportService.undoReplace(undo, in: list, context: modelContext)
     }
 }
 

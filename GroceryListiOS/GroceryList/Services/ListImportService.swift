@@ -20,24 +20,55 @@ enum ListImportService {
         PersistenceService.save(context: context, operation: "add imported items")
     }
 
+    /// Everything needed to put a list back the way it was before a replace-import.
+    struct ReplaceUndo: Sendable {
+        let listId: UUID
+        let listName: String
+        let removed: [DeletedItemSnapshot]
+        let insertedIds: [UUID]
+    }
+
+    /// Replaces every item in `list` with `imported`.
+    /// Returns an undo record; callers must offer it to the user (see `undoReplace`).
+    @discardableResult
     static func replaceItems(
         _ imported: [ImportedListItem],
         in list: GroceryList,
         context: ModelContext
-    ) {
+    ) -> ReplaceUndo {
         let existing = list.items
+        let removed = existing.map(DeletedItemSnapshot.init(item:))
         for item in existing {
             context.delete(item)
         }
         list.items.removeAll()
 
+        var insertedIds: [UUID] = []
         for (index, entry) in imported.enumerated() {
             let item = makeItem(from: entry, sortOrder: index, list: list)
             context.insert(item)
             list.items.append(item)
+            insertedIds.append(item.id)
         }
         list.updatedAt = .now
         PersistenceService.save(context: context, operation: "replace imported items")
+        return ReplaceUndo(listId: list.id, listName: list.name, removed: removed, insertedIds: insertedIds)
+    }
+
+    /// Reverts a replace-import: removes the imported items and restores the originals.
+    @discardableResult
+    static func undoReplace(_ undo: ReplaceUndo, in list: GroceryList, context: ModelContext) -> Bool {
+        guard list.id == undo.listId else { return false }
+        let inserted = Set(undo.insertedIds)
+        for item in list.items where inserted.contains(item.id) {
+            context.delete(item)
+        }
+        list.items.removeAll { inserted.contains($0.id) }
+        for snapshot in undo.removed.sorted(by: { $0.sortOrder < $1.sortOrder }) {
+            GroceryItemService.restoreItem(snapshot, to: list, context: context)
+        }
+        list.updatedAt = .now
+        return PersistenceService.save(context: context, operation: "undo replace import")
     }
 
     private static func makeItem(
