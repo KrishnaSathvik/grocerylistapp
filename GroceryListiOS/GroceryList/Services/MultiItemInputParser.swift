@@ -93,6 +93,9 @@ enum MultiItemInputParser {
         return segments.isEmpty ? [text] : segments
     }
 
+    /// Replaces store names and multi-word grocery names (e.g. "half and half", "Stop & Shop")
+    /// with opaque tokens so delimiters inside them don't split the input.
+    /// Matches whole words only and restores the user's original text exactly.
     private static func maskProtectedPhrases(
         _ text: String,
         stores: [SeedData.StoreDefinition]
@@ -100,19 +103,28 @@ enum MultiItemInputParser {
         var masked = text
         var replacements: [(token: String, original: String)] = []
 
-        let protectedPhrases = protectedStorePhrases(stores: stores)
-        for (index, phrase) in protectedPhrases.enumerated() {
-            let token = "\u{E000}STORE\(index)\u{E001}"
-            masked = masked.replacingOccurrences(
-                of: phrase,
-                with: token,
-                options: [.caseInsensitive]
-            )
-            replacements.append((token: token, original: phrase))
+        let phrases = protectedPhrases(stores: stores)
+        for phrase in phrases {
+            // Cheap pre-check; this runs on every keystroke of the live preview.
+            guard masked.range(of: phrase, options: [.caseInsensitive, .diacriticInsensitive]) != nil else { continue }
+            let escaped = NSRegularExpression.escapedPattern(for: phrase)
+            guard let regex = try? NSRegularExpression(
+                pattern: #"(?i)(?<![\p{L}\p{N}])"# + escaped + #"(?![\p{L}\p{N}])"#
+            ) else { continue }
+
+            // Replace from the end so earlier ranges stay valid.
+            let matches = regex.matches(in: masked, range: NSRange(masked.startIndex..., in: masked))
+            for match in matches.reversed() {
+                guard let range = Range(match.range, in: masked) else { continue }
+                let token = "\u{E000}P\(replacements.count)\u{E001}"
+                replacements.append((token: token, original: String(masked[range])))
+                masked.replaceSubrange(range, with: token)
+            }
         }
 
         let restore: (String) -> String = { value in
-            replacements.reduce(value) { current, replacement in
+            // Restore in reverse so tokens nested inside an original are expanded too.
+            replacements.reversed().reduce(value) { current, replacement in
                 current.replacingOccurrences(of: replacement.token, with: replacement.original)
             }
         }
@@ -120,8 +132,11 @@ enum MultiItemInputParser {
         return (masked, restore)
     }
 
-    private static func protectedStorePhrases(stores: [SeedData.StoreDefinition]) -> [String] {
-        StoreAliasService.protectedPhrases(for: stores)
+    private static func protectedPhrases(stores: [SeedData.StoreDefinition]) -> [String] {
+        let all = Set(StoreAliasService.protectedPhrases(for: stores).map { $0.lowercased() })
+            .union(GroceryPhraseGuard.andPhrases)
+            .filter { $0.contains(" ") || $0.contains("&") || $0.contains("-") }
+        return all.sorted { $0.count > $1.count }
     }
 
     // MARK: - Segment parsing

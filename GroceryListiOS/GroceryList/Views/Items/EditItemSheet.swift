@@ -339,6 +339,8 @@ struct EditItemSheet: View {
         guard !trimmed.isEmpty else { return }
 
         let rules = CategoryLearningService.fetchRules(context: modelContext)
+        // Keep a category the user chose earlier; only follow detection for automatic ones.
+        guard GroceryItemService.categoryIsAutomatic(item, learningRules: rules) else { return }
         let detected = CategoryDetectionService.detectCategory(
             for: trimmed,
             learningRules: rules

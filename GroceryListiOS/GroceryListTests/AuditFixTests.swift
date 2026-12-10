@@ -276,7 +276,8 @@ final class CategoryLearningResetTests: XCTestCase {
     func testResetAllClearsRules() throws {
         let container = try ModelContainerSetup.makeContainer(inMemory: true)
         let context = container.mainContext
-        CategoryLearningService.record(normalizedName: "widget", categoryId: "misc", context: context)
+        // "misc" is never recorded (by design), so use a real category to create a rule.
+        CategoryLearningService.record(normalizedName: "widget", categoryId: "household", context: context)
         XCTAssertFalse(CategoryLearningService.fetchRules(context: context).isEmpty)
 
         CategoryLearningService.resetAll(context: context)

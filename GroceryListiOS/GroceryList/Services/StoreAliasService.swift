@@ -20,7 +20,8 @@ enum StoreAliasService {
         "costco": ["costco wholesale"],
         "hmart": ["h mart", "h-mart"],
         "patelbros": ["patel brothers", "patel bros"],
-        "99ranch": ["99 ranch", "99 ranch market"],
+        "ranch99": ["99 ranch", "99 ranch market"],
+        "stopandshop": ["stop and shop", "stop n shop"],
         "sprouts": ["sprouts farmers market", "sprouts market"],
         "amazon": ["amazon fresh"],
     ]

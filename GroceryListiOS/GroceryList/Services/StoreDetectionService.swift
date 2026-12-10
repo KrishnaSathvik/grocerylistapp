@@ -35,7 +35,7 @@ enum StoreDetectionService {
             return StorePhrase(query: atTag.query, cleanText: atTag.cleanText, isExplicit: true)
         }
 
-        if let explicit = parseExplicitPreposition(trimmed) {
+        if let explicit = parseExplicitPreposition(trimmed, stores: stores) {
             return StorePhrase(
                 query: explicit.storeName,
                 cleanText: explicit.cleanText,
@@ -165,20 +165,35 @@ enum StoreDetectionService {
         let storeName: String
     }
 
-    private static func parseExplicitPreposition(_ raw: String) -> ExplicitMatch? {
-        guard let regex = try? NSRegularExpression(
-            pattern: #"(?i)^(.+?)\s+(?:from|at|in)\s+(.+)$"#
-        ),
-        let match = regex.firstMatch(in: raw, range: NSRange(raw.startIndex..., in: raw)),
-        let itemRange = Range(match.range(at: 1), in: raw),
-        let storeRange = Range(match.range(at: 2), in: raw) else {
+    /// "<item> from|at|in <store>". Scans from the right so the last preposition wins
+    /// ("chicken in curry sauce from costco" → "chicken in curry sauce" @ Costco).
+    /// Only accepted when the place is a known store, or — for "at"/"from" — reads like a
+    /// store name ("local market", "Joe's"). So "tuna in water" stays an item name.
+    private static func parseExplicitPreposition(
+        _ raw: String,
+        stores: [SeedData.StoreDefinition]
+    ) -> ExplicitMatch? {
+        guard let regex = try? NSRegularExpression(pattern: #"(?i)\s+(from|at|in)\s+"#) else {
             return nil
         }
+        let matches = regex.matches(in: raw, range: NSRange(raw.startIndex..., in: raw))
 
-        let itemText = String(raw[itemRange]).trimmingCharacters(in: .whitespacesAndNewlines)
-        let storeName = String(raw[storeRange]).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !itemText.isEmpty, !storeName.isEmpty else { return nil }
-        return ExplicitMatch(cleanText: itemText, storeName: storeName)
+        for match in matches.reversed() {
+            guard let fullRange = Range(match.range, in: raw),
+                  let prepositionRange = Range(match.range(at: 1), in: raw) else { continue }
+            let itemText = String(raw[..<fullRange.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let storeName = String(raw[fullRange.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !itemText.isEmpty, !storeName.isEmpty else { continue }
+
+            let preposition = raw[prepositionRange].lowercased()
+            if resolveStoreId(query: storeName, stores: stores) != nil {
+                return ExplicitMatch(cleanText: itemText, storeName: storeName)
+            }
+            if preposition != "in", GroceryPhraseGuard.looksLikeStoreName(storeName) {
+                return ExplicitMatch(cleanText: itemText, storeName: storeName)
+            }
+        }
+        return nil
     }
 
     private struct BareStoreMatch {
@@ -191,6 +206,10 @@ enum StoreDetectionService {
         stores: [SeedData.StoreDefinition]
     ) -> BareStoreMatch? {
         if let aliasMatch = StoreAliasService.findTrailingAlias(in: raw, stores: stores) {
+            // "brussels sprouts" / "bean sprouts" are groceries, not items at Sprouts.
+            if GroceryPhraseGuard.trailingWordsBelongToGroceryName(raw, storeText: aliasMatch.matchedAlias) {
+                return nil
+            }
             return BareStoreMatch(cleanText: aliasMatch.cleanText, storeName: aliasMatch.storeName)
         }
 
@@ -206,6 +225,9 @@ enum StoreDetectionService {
 
             for candidate in candidates where !candidate.isEmpty {
                 guard let match = trailingStoreMatch(in: raw, storeKey: candidate) else { continue }
+                if GroceryPhraseGuard.trailingWordsBelongToGroceryName(raw, storeText: match.storeName) {
+                    return nil
+                }
                 return BareStoreMatch(cleanText: match.cleanText, storeName: match.storeName)
             }
         }
@@ -261,7 +283,12 @@ enum StoreDetectionService {
 
         return queryTokens.allSatisfy { queryToken in
             labelTokens.contains { labelToken in
-                labelToken.hasPrefix(queryToken) || queryToken.hasPrefix(labelToken)
+                // One-letter label words ("H Mart", "Save A Lot") must not prefix-match
+                // arbitrary words ("home" ≠ H Mart).
+                if labelToken.count < 2 || queryToken.count < 2 {
+                    return labelToken == queryToken
+                }
+                return labelToken.hasPrefix(queryToken) || queryToken.hasPrefix(labelToken)
             }
         }
     }

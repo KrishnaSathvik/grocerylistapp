@@ -24,6 +24,13 @@ enum CategoryDetectionService {
         let nameTokens = tokens(in: text)
         guard !nameTokens.isEmpty else { return "misc" }
 
+        // "tuna in water", "chicken in curry sauce", "peaches in syrup": the grocery is the
+        // part before "in"/"with", so prefer an exact match there.
+        if let split = nameTokens.firstIndex(where: { $0 == "in" || $0 == "with" }), split > 0,
+           let head = bestExactMatch(nameTokens: Array(nameTokens[..<split]), keywordMap: keywordMap) {
+            return head
+        }
+
         if let exact = bestExactMatch(nameTokens: nameTokens, keywordMap: keywordMap) {
             return exact
         }
@@ -87,7 +94,11 @@ enum CategoryDetectionService {
         var bestCategory: String?
         var bestLength = 0
 
-        for (categoryId, categoryKeywords) in keywordMap {
+        // Iterate categories in catalog order and keep the first match on ties, so keywords
+        // listed in two categories ("pepper", "rosemary") resolve the same way on every launch
+        // — and the same way as the web app (src/detectCategory.js).
+        for categoryId in orderedCategoryIds(keywordMap) {
+            let categoryKeywords = keywordMap[categoryId] ?? []
             for keyword in categoryKeywords {
                 let normalizedKeyword = keyword.lowercased()
                 guard keywordMatches(nameTokens: nameTokens, keyword: normalizedKeyword) else { continue }
@@ -127,7 +138,8 @@ enum CategoryDetectionService {
     ) -> String? {
         var best: MatchCandidate?
 
-        for (categoryId, categoryKeywords) in keywordMap {
+        for categoryId in orderedCategoryIds(keywordMap) {
+            let categoryKeywords = keywordMap[categoryId] ?? []
             for keyword in categoryKeywords {
                 guard let distance = fuzzyPhraseDistance(nameTokens: nameTokens, keyword: keyword) else { continue }
                 let candidate = MatchCandidate(
@@ -142,6 +154,20 @@ enum CategoryDetectionService {
         }
 
         return best?.categoryId
+    }
+
+    /// Category ids in catalog sort order; ids unknown to the catalog follow, alphabetically.
+    static func orderedCategoryIds(_ keywordMap: [String: [String]]) -> [String] {
+        let catalogOrder = GroceryCatalog.defaultCategoryOrder
+        let rank = Dictionary(uniqueKeysWithValues: catalogOrder.enumerated().map { ($1, $0) })
+        return keywordMap.keys.sorted { lhs, rhs in
+            switch (rank[lhs], rank[rhs]) {
+            case let (l?, r?): return l < r
+            case (.some, .none): return true
+            case (.none, .some): return false
+            case (.none, .none): return lhs < rhs
+            }
+        }
     }
 
     static func productFuzzyPhraseDistance(nameTokens: [String], keyword: String) -> Int? {

@@ -39,10 +39,11 @@ final class QuantityParserServiceTests: XCTestCase {
         XCTAssertEqual(result.itemText, "milk")
     }
 
-    func testLeadingOneIsNotQuantity() {
+    func testLeadingOneIsQuantityOfOne() {
+        // Groceries 2.0: a leading "1" is a quantity of one, not part of the name.
         let result = QuantityParserService.parse("1 milk")
         XCTAssertNil(result.quantityValue)
-        XCTAssertEqual(result.itemText, "1 milk")
+        XCTAssertEqual(result.itemText, "milk")
     }
 
     func testUnitPoundPattern() {

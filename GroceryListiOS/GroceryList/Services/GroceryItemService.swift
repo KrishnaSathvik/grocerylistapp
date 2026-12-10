@@ -194,6 +194,13 @@ enum GroceryItemService {
         return PersistenceService.save(context: context, operation: "update item name")
     }
 
+    /// True when the item's category is what detection gives for its current name
+    /// (i.e. the user never picked it explicitly), or it is still "misc".
+    static func categoryIsAutomatic(_ item: GroceryItem, learningRules: [CategoryLearningRule]) -> Bool {
+        guard item.categoryId != "misc" else { return true }
+        return item.categoryId == CategoryDetectionService.detectCategory(for: item.name, learningRules: learningRules)
+    }
+
     @discardableResult
     static func updateItem(
         _ item: GroceryItem,
@@ -205,6 +212,7 @@ enum GroceryItemService {
 
         let previousNormalized = item.normalizedName
         let learningRules = CategoryLearningService.fetchRules(context: context)
+        let categoryWasAutomatic = categoryIsAutomatic(item, learningRules: learningRules)
         let detectedCategory = CategoryDetectionService.detectCategory(
             for: trimmed,
             learningRules: learningRules
@@ -223,7 +231,12 @@ enum GroceryItemService {
             item.quantityText = nil
         }
         var categoryId = draft.categoryId
-        if item.normalizedName != previousNormalized, !draft.categoryManuallySelected, detectedCategory != "misc" {
+        // Re-detect on rename only when the category was never chosen by the user;
+        // an explicit earlier choice must survive a rename.
+        if item.normalizedName != previousNormalized,
+           !draft.categoryManuallySelected,
+           categoryWasAutomatic,
+           detectedCategory != "misc" {
             categoryId = detectedCategory
         }
         item.categoryId = categoryId
@@ -232,12 +245,18 @@ enum GroceryItemService {
         item.notes = notes.isEmpty ? nil : notes
         item.imageAssetName = ProductImageCatalog.assetName(for: item.normalizedName)
         item.iconName = nil
-        if draft.categoryManuallySelected || categoryId != "misc" {
-            CategoryLearningService.record(
-                normalizedName: item.normalizedName,
-                categoryId: categoryId,
-                context: context
-            )
+        // Learn only from an explicit correction: the user picked a category that differs
+        // from what keyword detection alone would choose for this name.
+        if draft.categoryManuallySelected {
+            if categoryId != CategoryDetectionService.detectFromKeywords(for: trimmed) {
+                CategoryLearningService.record(
+                    normalizedName: item.normalizedName,
+                    categoryId: categoryId,
+                    context: context
+                )
+            } else {
+                CategoryLearningService.forget(normalizedName: item.normalizedName, context: context)
+            }
         }
         if let listId = draft.listId, listId != item.list?.id {
             let targetId = listId
@@ -328,11 +347,15 @@ enum GroceryItemService {
     @discardableResult
     static func updateCategory(_ item: GroceryItem, categoryId: String, context: ModelContext) -> Bool {
         item.categoryId = categoryId
-        CategoryLearningService.record(
-            normalizedName: item.normalizedName,
-            categoryId: categoryId,
-            context: context
-        )
+        if categoryId != CategoryDetectionService.detectFromKeywords(for: item.name) {
+            CategoryLearningService.record(
+                normalizedName: item.normalizedName,
+                categoryId: categoryId,
+                context: context
+            )
+        } else {
+            CategoryLearningService.forget(normalizedName: item.normalizedName, context: context)
+        }
         if let list = item.list {
             touchList(list)
         }
