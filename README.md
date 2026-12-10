@@ -15,7 +15,7 @@
 - **16 Smart Categories** — Auto-detects category as you type (1,300+ keywords covering American, Indian, and Asian groceries), plus a Misc catch-all for unrecognized items
 - **Editable Categories** — Tap any item's category badge to reassign it via a picker
 - **1,280+ Item Emojis** — Instant emoji preview and icons for every grocery item
-- **39 Stores** — Costco, Walmart, Target, Trader Joe's, Whole Foods Market, Kroger, ALDI, H-E-B, Amazon Fresh, Publix, Gerbes, Sam's Club, Indian Bazaar, Pan Asia Supermarket, Patel Brothers, H Mart, 99 Ranch Market, Sprouts Farmers Market, ShopRite, Wegmans, Albertsons, Safeway, Stop & Shop, Giant Food, Giant Eagle, Food Lion, Meijer, WinCo, Market Basket, Hy-Vee, Ralph's, Harris Teeter, Piggly Wiggly, Save A Lot, Lidl, BJ's Wholesale, Stew Leonard's, Foodtown, Key Food
+- **46 Stores** — Costco, Walmart, Target, Trader Joe's, Whole Foods Market, Kroger, ALDI, H-E-B, Amazon Fresh, Publix, Gerbes, Sam's Club, Indian Bazaar, Pan Asia Supermarket, Patel Brothers, H Mart, 99 Ranch Market, Sprouts Farmers Market, ShopRite, Wegmans, Albertsons, Safeway, Stop & Shop, Giant Food, Giant Eagle, Food Lion, Meijer, WinCo Foods, Market Basket, Hy-Vee, Ralph's, Harris Teeter, Piggly Wiggly, Save A Lot, Lidl, BJ's Wholesale, Stew Leonard's, Foodtown, Key Food, Raley's, Fry's Food Stores, King Soopers, Fred Meyer, Mariano's, Jewel-Osco, Ingles
 - **Store Tagging** — Assign items to stores with "@costco" or "@hmart", group by store view with favicons
 - **Quantity Parsing** — Type "2x milk", "3 bananas", or "eggs x4"
 - **Smart Sorting** — Checked items automatically move to the bottom
@@ -25,7 +25,7 @@
 - **Handwritten Checkmark** — Animated SVG draw + strikethrough
 - **Natural Scroll** — All items in a single scrollable list, no pagination
 - **Collab Sharing** — Share sheet with three options: copy as text, share as link, or show QR code. Recipients can add to or replace their list.
-- **Import via Link** — Shared lists encoded in URL hash (`#import=`), decoded on open with contextual onboarding for first-time users
+- **Import via Link** — Shared lists encoded in the URL fragment (`/app#import=`, never sent to the server), decoded and validated on open with contextual onboarding for first-time users. Older `?import=` links and hosted short links (`/app?share=<id>`) are also accepted
 - **QR Code Sharing** — Offline QR generation via `qrcode-generator` (no external API)
 - **Dark Mode** — Auto-follows system preference via `prefers-color-scheme`
 - **Handwritten Font** — Patrick Hand for a natural notepad feel
@@ -54,8 +54,10 @@ Comprehensive coverage across all categories with Indian and Asian specialty ite
 The app supports three sharing modes via a bottom sheet:
 
 1. **Copy as Text** — Formats the list as plain text with store groupings, quantities, and checked status
-2. **Share as Link** — Encodes up to 50 items as a base64 URL hash (`#import=...`), uses native share API or clipboard fallback
-3. **QR Code** — Generates a scannable QR code containing the share link (offline, no external API)
+2. **Share as Link** — Encodes up to 50 items as base64 in the URL fragment (`https://smartgrocerylists.app/app#import=...`), uses native share API or clipboard fallback. Nothing is uploaded
+3. **QR Code** — Generates a scannable QR code containing the share link (offline, no external API). Lists too long for a QR code show a message suggesting Share Link or Copy as Text
+
+Hosted short links (`/s/<id>`) are created only when a user explicitly chooses to (currently from the iOS app); they upload the list to the share API and expire after 90 days. The web app can open them via `/app?share=<id>`.
 
 When a recipient opens a shared link:
 - **First-time users** see a contextual onboarding page showing the imported items with icons, quantities, and categories, with options to "Add items to my list" or "Replace my current list"
@@ -65,7 +67,7 @@ When a recipient opens a shared link:
 
 In a crowded space full of apps that require accounts, show ads, or force real-time sync, **Grocery List** stands out by staying **simple, private, and delightful**:
 
-- No login or tracking — your data never leaves your device.
+- No login, ads, or analytics — lists are stored locally on your device and only leave it when you choose to share (QR codes and long links carry the list in the link itself; hosted short links upload a copy that expires after 90 days). Web pages load fonts from Google Fonts — see the [privacy policy](https://smartgrocerylists.app/privacy).
 - Works 100% offline as a true PWA.
 - Unique handwritten notepad aesthetic with animated checkmarks and paper texture.
 - Deep support for Indian & Asian groceries (paneer, garam masala, murukku, etc.) alongside standard items.
@@ -80,14 +82,14 @@ Most alternatives (AnyList, Bring!, Cozi, Listonic, Out of Milk, OurGroceries) a
 | Aspect                | **Grocery List (PWA)**                                                                                                                | **AnyList**                                    | **Bring!**           | **Out of Milk**       | **Cozi**                       | **Listonic**                | **OurGroceries**      |
 |-----------------------|--------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------|----------------------|-----------------------|---------------------------------|-----------------------------|-----------------------|
 | Core Philosophy       | Minimalist notepad + smart features, zero bloat                                                                                      | Feature-rich, recipes optional                 | Colorful, icon-heavy  | Simple + pantry       | Full family organizer           | Simple, live sync           | Lightweight           |
-| Account Required      | **No (fully local, zero tracking)**                                                                                                  | Yes                                            | Yes                  | Yes                   | Yes                            | Yes                        | Yes                  |
+| Account Required      | **No (local-first, no analytics)**                                                                                                   | Yes                                            | Yes                  | Yes                   | Yes                            | Yes                        | Yes                  |
 | Offline Support       | **Full (true PWA, works completely offline)**                                                                                        | Limited (sync needed)                          | Limited              | Partial               | Limited                        | Partial                    | Partial              |
 | Auto-Categorization   | **Excellent (1,300+ keywords, editable, 16 categories, strong Indian/Asian coverage)**                                               | Good (auto-groups)                             | Good (icons)         | Basic                 | Basic                          | Good (auto-sorts)           | Basic                |
-| Store Support         | **Strong (39 stores w/ @tagging, favicons; incl. Patel Bros, H Mart, Costco)**                                                       | Multi-store lists                              | Store-specific        | Basic                 | Basic                          | Limited                    | Limited              |
+| Store Support         | **Strong (46 stores w/ @tagging, favicons; incl. Patel Bros, H Mart, Costco)**                                                       | Multi-store lists                              | Store-specific        | Basic                 | Basic                          | Limited                    | Limited              |
 | Sharing               | **Best-in-class: Text, URL import (`#import=`), offline QR code, smart onboarding**                                                  | Real-time link/email                           | Social/link          | Link/sync             | Family accounts                | Live real-time sharing      | Link/sync            |
 | UI/Feel               | **Delightful notepad, animated checkmark, paper texture**                                                                            | Clean & modern                                 | Bright, tiles        | Clean & simple        | Family-friendly                 | Simple & functional         | Functional           |
 | Unique Delights       | Quantity parsing, swipe-to-delete w/ undo, drag reorder, 1,280+ emojis, natural single scroll, no pagination                         | Recipe import, delivery sync                   | Voice input, visuals | Pantry tracking       | Calendar/reminders              | Fast reuse of lists         | Very lightweight      |
-| Privacy / Bloat       | **Excellent (no ads, no tracking, all local data)**                                                                                  | Good (premium upsells)                         | Ads in free          | Mostly free           | Ads in free                    | Free but tracks for sync    | Mostly free           |
+| Privacy / Bloat       | **Excellent (no ads, no analytics, local-first data)**                                                                               | Good (premium upsells)                         | Ads in free          | Mostly free           | Ads in free                    | Free but tracks for sync    | Mostly free           |
 | Cultural Coverage     | **Outstanding (paneer, garam masala, murukku, lauki, rooh afza, etc.)**                                                             | Standard Western                               | Standard             | Standard              | Standard                       | Standard                    | Standard             |
 | Pricing               | **Completely free (MIT-friendly for forks)**                                                                                         | Free + premium                                 | Free + premium       | Free                  | Free + Gold                    | Free                       | Free                  |
 | Mom-Test / Simplicity | **Very high (already validated with non-technical mom)**                                                                             | High                                           | High                 | High                  | High (for families)             | High                       | Medium-high           |
@@ -179,7 +181,7 @@ grocery-list/
 │   ├── data/
 │   │   ├── categories.js          # 16 category definitions + keyword lists
 │   │   ├── itemEmojis.js          # Item emoji mappings + lookup function
-│   │   └── stores.js              # 39 store definitions + favicon helper
+│   │   └── stores.js              # 46 store definitions + favicon helper
 │   ├── GroceryList.jsx            # Root component (state, handlers, composition)
 │   ├── itemIcons.js               # Item icon detection
 │   ├── notepadStyles.js           # Global CSS styles

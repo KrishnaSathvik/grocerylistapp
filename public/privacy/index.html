@@ -61,71 +61,68 @@
 
         <header class="policy-page__header">
           <h1 class="policy-page__title">Privacy Policy</h1>
-          <p class="policy-page__updated">Last updated: July 7, 2026</p>
+          <p class="policy-page__updated">Last updated: December 10, 2026</p>
         </header>
 
         <article class="policy-section">
           <h2>Introduction</h2>
           <p>
-            Groceries — Smart Lists ("the app") is designed to help you plan and manage grocery shopping with as little friction as possible. This policy explains what information the app uses, how your data is handled, and your privacy rights.
+            Groceries — Smart Lists is available as an iPhone and iPad app ("the iOS app") and as a web app at <a href="/app">smartgrocerylists.app/app</a> ("the web app"). This policy explains what information each of them uses, how your data is handled, and your privacy rights. Where the two differ, we say so.
           </p>
           <p>
-            We believe grocery planning should be simple and private. No account is required to create and use lists in the app.
+            We believe grocery planning should be simple and private. No account is required to create and use lists.
           </p>
         </article>
 
         <article class="policy-section">
           <h2>Information we collect</h2>
           <p>
-            The app does not require you to create an account. We do not collect your name, email address, or contact details simply because you use the app.
+            Neither the iOS app nor the web app has accounts. We do not collect your name, email address, or contact details simply because you use them.
           </p>
           <p>
-            Grocery list data — including list names, items, quantities, stores, categories, and preferences — is stored locally on your device.
+            Grocery list data — including list names, items, quantities, stores, categories, notes, and preferences — is stored on your device:
           </p>
+          <ul>
+            <li><strong>iOS app:</strong> on your iPhone or iPad, using on-device storage.</li>
+            <li><strong>Web app:</strong> in your browser's local storage (<code>localStorage</code>) on the device you are using. Clearing your browser's site data removes it.</li>
+          </ul>
           <p>
-            If you choose to send feedback by email, we receive only the information you include in your message. Optional diagnostics (such as app version, iOS version, and device model) are sent only with your consent.
+            If you choose to send feedback by email, we receive only the information you include in your message. Optional diagnostics in the iOS app (such as app version, iOS version, and device model) are included only if you choose to send them.
           </p>
         </article>
 
         <article class="policy-section">
-          <h2>How the app works</h2>
+          <h2>How the apps work</h2>
           <p>
-            Groceries is a local-first app. Your lists and settings are primarily stored on your iPhone using on-device storage. The app is designed to work without an internet connection for everyday use.
+            Groceries is local-first. Your lists are not synced to our servers, and everyday use works without an internet connection.
           </p>
           <p>
-            The current version of the app does not include advertising or third-party tracking for analytics or marketing purposes.
+            The iOS app and the web app contain no advertising and no analytics or tracking SDKs. We do not use your list data for analytics, marketing, or profiling.
           </p>
         </article>
 
         <article class="policy-section">
           <h2>Shared lists</h2>
           <p>
-            Lists are only shared when you choose to share them — for example, by sending a link, showing a QR code, or copying the list as plain text.
+            Lists are only shared when you choose to share them. How much leaves your device depends on the option you pick.
           </p>
           <p>
-            <strong>Share links and QR codes.</strong> When you choose Send Link or
-            Show QR Code, the app uploads a copy of the selected list to the service
-            used to provide sharing. This includes the list name, item names,
-            quantities, category identifiers, store identifiers, optional item notes,
-            whether each item is marked complete, a creation timestamp, and a randomly
-            generated share identifier.
+            <strong>Copy as Text.</strong> This copies a readable grocery checklist to your clipboard or the system share sheet. Nothing is uploaded to our servers.
           </p>
           <p>
-            This information is used only to create the shared list and allow a
-            recipient to preview or import their own copy. It is not used for
-            advertising, marketing, user profiling, or tracking.
+            <strong>QR codes and long links.</strong> The QR code (and the long link it contains) holds the list itself, encoded in the link. In links created by current versions of the apps, the list sits in the part of the link after the <code>#</code> (the URL fragment), which browsers do not send to the server. Creating or showing a QR code does not upload anything. Anyone who has the QR code or link can read the list it contains.
           </p>
           <p>
-            Shared-list data is automatically deleted 90 days after the share link
-            is created.
+            <strong>Hosted short links (<code>smartgrocerylists.app/s/…</code>).</strong> A short link is created only when you explicitly choose <strong>Share Link</strong> in the iOS app. The iOS app may also offer a short link when a list is too large for an offline QR code — again, only if you tap to create one. When a short link is created, a copy of the selected list is uploaded to our server (hosted on Vercel), including the list name, item names, quantities, categories, stores, notes, whether each item is checked, a creation timestamp, and a randomly generated share identifier.
           </p>
           <p>
-            <strong>Copy as Text.</strong> This copies a readable grocery checklist
-            to your device clipboard. It does not upload the list to our servers and
-            does not create an importable shared-list link.
+            Anyone who has a short link can retrieve that list, so share it only with people you trust. Shared-list data expires and is automatically deleted 90 days after the link is created. It is used only to let recipients preview or import their own copy — not for advertising, marketing, profiling, or tracking.
           </p>
           <p>
-            When someone imports a shared list, they receive their own copy on their device. Sharing is user-initiated and under your control.
+            In the web app, <strong>Share as link</strong> creates a long link that contains the list in the URL fragment; it does not upload the list. When you open a short link in the web app, the web app downloads that shared list from our server so you can import it.
+          </p>
+          <p>
+            When someone imports a shared list, they receive their own copy on their device. Later changes are not synced in either direction.
           </p>
         </article>
 
@@ -133,8 +130,7 @@
           <h2>Your choices and data deletion</h2>
 
           <p>
-            You can delete individual lists and items from within the app. You can
-            remove all locally stored app data by deleting the app from your device.
+            You can delete individual lists and items from within the apps. You can remove all locally stored data by deleting the iOS app from your device, or by clearing site data for smartgrocerylists.app in your browser.
           </p>
 
           <p>
@@ -147,7 +143,7 @@
           </p>
 
           <p>
-            Because the app does not require an account, we may not be able to
+            Because there are no accounts, we may not be able to
             identify a shared list without its share URL or identifier.
           </p>
         </article>
@@ -157,13 +153,13 @@
 
           <p>
             Grocery lists, items, stores, categories, preferences, and other
-            everyday app data are stored locally on your device.
+            everyday app data are stored locally on your device (or in your browser, for the web app).
           </p>
 
           <p>
-            The app does not upload your full local database or continuously sync
-            your lists to our servers. Data is transmitted to the sharing service
-            only when you intentionally create a share link or QR code.
+            Neither app uploads your full list data or continuously syncs
+            your lists to our servers. A list is transmitted to our server
+            only when you intentionally create a hosted short link.
           </p>
 
           <p>
@@ -181,14 +177,17 @@
           <h2>Service providers</h2>
 
           <p>
-            We use Vercel to host the website, sharing API, and shared-list storage
-            infrastructure. Vercel processes shared-list data only to operate and
+            We use Vercel to host the website, the web app, the sharing API, and
+            shared-list storage. Vercel processes shared-list data only to operate and
             secure this functionality on our behalf.
           </p>
 
           <p>
-            Service providers that process data for the app are required to protect
-            it consistently with this privacy policy and applicable requirements.
+            Like most web hosts, Vercel keeps standard request logs when you visit
+            smartgrocerylists.app or when an app talks to the sharing API. These logs
+            may include your IP address, the requested URL (but not the part after
+            <code>#</code>), browser or app user agent, and access times, and are used
+            to operate and secure the service.
           </p>
         </article>
 
@@ -200,9 +199,9 @@
           </p>
 
           <p>
-            The app does not contain third-party advertising and does not use
-            shared-list data for targeted advertising, marketing, or cross-app
-            tracking.
+            The apps and website contain no third-party advertising and no analytics
+            or tracking SDKs, and we do not use list data for targeted advertising,
+            marketing, or cross-app tracking.
           </p>
         </article>
 
@@ -212,7 +211,8 @@
           <p>
             We use reasonable technical and organizational safeguards intended to
             protect shared-list data against unauthorized access, alteration, or
-            disclosure. However, no storage or transmission method can be guaranteed
+            disclosure, including random, hard-to-guess share identifiers and rate
+            limiting. However, no storage or transmission method can be guaranteed
             to be completely secure.
           </p>
         </article>
@@ -220,13 +220,16 @@
         <article class="policy-section">
           <h2>Third-party services</h2>
           <p>
-            The app may use standard Apple platform services (such as the App Store, system share sheet, and email) when you choose to use those features.
+            The iOS app may use standard Apple platform services (such as the App Store, system share sheet, and email) when you choose to use those features. Apple may collect information according to its own privacy policy.
           </p>
           <p>
-            Apple and the App Store may collect information according to their own privacy policies. We encourage you to review Apple's privacy documentation for details about platform-level data collection.
+            <strong>Google Fonts.</strong> The pages on smartgrocerylists.app — including the homepage, the web app, the privacy and support pages, and shared-list pages — load fonts from Google Fonts (fonts.googleapis.com and fonts.gstatic.com). When your browser downloads these fonts, Google receives your IP address and standard browser information. See Google's privacy policy for how Google handles this data.
           </p>
           <p>
-            The Groceries website (including this privacy page) is hosted on Vercel. Basic server logs from the hosting provider may include standard technical information such as IP addresses and access times.
+            <strong>Store icons in the web app.</strong> When an item is tagged with a store, the web app shows that store's icon using Google's favicon service (www.google.com), which receives your IP address and the store's website domain.
+          </p>
+          <p>
+            <strong>App Store badge.</strong> The homepage shows the "Download on the App Store" badge, which is loaded from Apple's servers.
           </p>
         </article>
 
