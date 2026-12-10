@@ -94,7 +94,29 @@ Branch `claude/great-clarke-pw0uvu`. Audit IDs refer to `BASELINE_AUDIT.md`; sta
 | B-13 | Multi-delete undo restores every item | `f5ddf81` |
 | — | List Options › **Select Items** / **Reorder Items**; a mode bar with Select All and Done replaces quick-add while active | `f5ddf81` |
 
-## 6. Project and repository
+## 6. Phase 4 features (iOS)
+- **Quick add** (`26e6524`):
+  - Focus is restored after Return, so the keyboard stays up between adds.
+  - A batch add shows "Added N items", and VoiceOver announces every add.
+  - Helper text, the live preview and recent chips share one reserved slot (two footnote lines, scaled with Dynamic Type). The multi-item preview is a header plus one line.
+- **Duplicates** (`ae6857c`):
+  - `DuplicateItemDetector.matchKey` ignores case and spacing and handles simple plurals on the last word ("tomatoes" matches "tomato").
+  - Only items still to buy count.
+  - If an add contains duplicates, nothing is added until the user chooses in `DuplicateAddAlert`.
+  - `addItems(skippingMatchKeys:)` implements "Add Only New Items".
+- **Search** (`e8280d9`):
+  - A header button swaps quick add for a search field.
+  - `ListDetailViewModel.item(_:matches:)` matches case- and accent-insensitively on name, notes, quantity, category label and store label.
+  - Picked-up matches are always shown.
+- **Recent items** (`c96a7f2`):
+  - `PurchaseHistoryStore` is a JSON file at `Application Support/purchase_history.json`, capped at 300 entries and protected by a lock. An item is recorded when it is checked off.
+  - **Why not a SwiftData model?** List items are hard-deleted, so history needs its own storage. Adding a model would force the first migration of the shipping store, which can't be upgrade-tested here.
+  - `GroceryItemService.addFromHistory` adds items without re-parsing, so custom stores and corrected categories survive.
+  - In the UI, `RecentItemChips` sit in the quick-add slot, and List Options gains "Add Recent Items" (`RecentItemsSheet`).
+  - Backups carry an optional `purchaseHistory` that restore merges. Older backups still decode.
+  - More › Sharing & Data gains Clear Recent Items, and the privacy text was updated.
+
+## 7. Project and repository
 - `PrivacyInfo.xcprivacy`:
   - No tracking.
   - UserDefaults declared with reason CA92.1.

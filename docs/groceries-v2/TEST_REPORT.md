@@ -15,11 +15,12 @@ Environment: Linux cloud container, Node 22, Chromium + Playwright. **No macOS, 
 The web checks were re-run after the commits landed; the results match.
 
 ## Written but NOT run (iOS XCTest) ⏳
-178 test functions exist in `GroceryListTests`. New or changed in this branch:
+191 test functions exist in `GroceryListTests`. New or changed in this branch:
 - `DataSafetyTests` (9): replace and undo, backup round trip and additive restore, store files moved aside.
 - `ParserRegressionTests` (16): "and" phrases, in/at/from, aliases, learned rules, ties, quantities.
 - `ListCodecTests` (+11, 27 total): fragment URL, `u` round trip, sort order, `+` as space, base64url, percent-encoding, pasted fragment link, caps, sanitizing, short-id validation, QR length.
-- `UXFixTests` (8): U-1 contrast, U-2 grouping, U-3 labels, U-6 duplicates, B-13 undo, reorder.
+- `UXFixTests` (9): U-1 contrast, U-2 grouping, U-3 labels, U-6 duplicates, B-13 undo, reorder, corrected-category rename.
+- `Phase4Tests` (12): quick-add feedback and compact preview, duplicate keys and flows, search matching, purchase history (persistence, bound, merge), add from history.
 - Updated: `QuantityParserServiceTests.testLeadingOneIsQuantityOfOne`; `AuditFixTests` learning reset (fixes B-12).
 
 **None of these have been compiled or executed.** The code was reviewed by reading only. Expect some compile fixes on the first Xcode build.
@@ -30,7 +31,8 @@ The web checks were re-run after the commits landed; the results match.
 - Simulator screenshots in light and dark mode (U-1, U-2, share sheet, import sheet, backup screen, selection and reorder bar).
 - QR on a device: offline QR scan of a 40–50 item list; auto-pickup without a tap.
 - Universal links for `#import=` fragment links. This needs the AASA deployed, and iOS fetches it at install time.
-- VoiceOver and Dynamic Type for the new controls.
+- VoiceOver and Dynamic Type for the new controls (selection/reorder bar, search field, recent chips, duplicate alert).
+- Keyboard staying up after Return in quick add (focus re-assert timing is device-dependent).
 - Vercel-only behaviour: real KV rate limiting and `nx`, `404.html` serving, headers, rewrites.
 - Safari smart-banner `app-argument` set by script.
 - `xcodegen generate` from the reconciled `project.yml`.

@@ -50,9 +50,12 @@ IDs refer to the audit. Status: `[ ]` todo · `[x]` done in source · `[~]` part
 - [x] Multi-delete undo (B-13); Select Items + Reorder Items exposed via List Options — `f5ddf81` ⏳
 - [ ] **Decision:** filter pills (All / By Store / By Category) in list detail — left unexposed (duplicates the Stores/Categories tabs)
 
-## Phase 4 — Modernization & features (not started)
-- [ ] Quick-add keyboard retention, batch feedback, layout stability
-- [ ] Search, duplicate detection, recent groceries (history model), repeat shopping
+## Phase 4 — Modernization & features
+- [x] Quick add keeps the keyboard up; batch toast + VoiceOver announcement; stable helper/preview slot — `26e6524` ⏳
+- [x] Duplicate detection on quick add (open items, simple plurals; Add Again / Add Only New / Cancel) — `ae6857c` ⏳
+- [x] Search within a list (header button; name, notes, quantity, category, store) — `e8280d9` ⏳
+- [x] Recent items: on-device purchase history (JSON file, 300 max), quick-add chips, Add Recent Items sheet, backup + clear — `c96a7f2` ⏳
+- [ ] Not done: duplicate check for import-add and Move-to-list; check-off behaviour (rows jumping, whole-row tap); unit-quantity stepper; keep-screen-awake in shopping
 
 ## Phase 5 — Release
 - [x] `PrivacyInfo.xcprivacy` — `6bef40c` ⏳ App Store Connect privacy labels must match
