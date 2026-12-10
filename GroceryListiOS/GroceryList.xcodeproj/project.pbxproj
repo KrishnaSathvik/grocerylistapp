@@ -157,6 +157,9 @@
 		FDABFC325A4535680861EC10 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 561BA14A7F148938446DF85E /* SettingsView.swift */; };
 		FE40BAFA67B9122745E42A26 /* CategoryDetectionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9708F730F5F8FD70192B1286 /* CategoryDetectionServiceTests.swift */; };
 		3F3C75C6A9C1E793EE1C67B6 /* SchemaVersions.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB75999BEFB1C04CCF275976 /* SchemaVersions.swift */; };
+		6C85A8B93FFD105FF56B128E /* BackupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB452C9F221C0FF36A49FEC2 /* BackupService.swift */; };
+		3FF7F00AE65496ED0B2514E9 /* BackupRestoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 940B9297B7D9B090C67181F2 /* BackupRestoreView.swift */; };
+		2F17A72856544FE6BD83F356 /* DataSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB4595466F8246DE4EAE483F /* DataSafetyTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -323,6 +326,9 @@
 		FB99DCBBA83C2B5635BF8244 /* ListGroupingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListGroupingService.swift; sourceTree = "<group>"; };
 		FDF1CC1A6A498CCF0D8E9D34 /* QuickAddHelperText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAddHelperText.swift; sourceTree = "<group>"; };
 		EB75999BEFB1C04CCF275976 /* SchemaVersions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaVersions.swift; sourceTree = "<group>"; };
+		CB452C9F221C0FF36A49FEC2 /* BackupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupService.swift; sourceTree = "<group>"; };
+		940B9297B7D9B090C67181F2 /* BackupRestoreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRestoreView.swift; sourceTree = "<group>"; };
+		BB4595466F8246DE4EAE483F /* DataSafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataSafetyTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -424,6 +430,7 @@
 		50FC7FC607A5DF72992AD318 /* GroceryListTests */ = {
 			isa = PBXGroup;
 			children = (
+				BB4595466F8246DE4EAE483F /* DataSafetyTests.swift */,
 				1B7F3BE61034696535DEE802 /* AuditFixTests.swift */,
 				AF1FC0EB7FE14882C55BE8F7 /* CategoryDetectionCatalogTests.swift */,
 				9708F730F5F8FD70192B1286 /* CategoryDetectionServiceTests.swift */,
@@ -563,6 +570,7 @@
 		6EE67047A4B2648DDBB08231 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				CB452C9F221C0FF36A49FEC2 /* BackupService.swift */,
 				BF456B8C143C15B8A7F28791 /* ActiveListResolver.swift */,
 				1E73EE626ABF2297BFA7912F /* AppIconService.swift */,
 				5F6BD23B44F7B2D6B380E538 /* AppSupport.swift */,
@@ -642,6 +650,7 @@
 		CC83A20BF87807238969EC58 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				940B9297B7D9B090C67181F2 /* BackupRestoreView.swift */,
 				86F3F89CD7A9A25A07DFF4DA /* AboutView.swift */,
 				AD4CF9464CDFA0208C4BF821 /* AppIconPickerView.swift */,
 				24C7E1A73F9D2B1100A1B2C3 /* ManageCatalogViews.swift */,
@@ -760,6 +769,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2F17A72856544FE6BD83F356 /* DataSafetyTests.swift in Sources */,
 				4B2B8B147EABE46CA73506E6 /* AuditFixTests.swift in Sources */,
 				18167D2F99792545A7CDA36E /* CategoryDetectionCatalogTests.swift in Sources */,
 				FE40BAFA67B9122745E42A26 /* CategoryDetectionServiceTests.swift in Sources */,
@@ -779,6 +789,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3FF7F00AE65496ED0B2514E9 /* BackupRestoreView.swift in Sources */,
+				6C85A8B93FFD105FF56B128E /* BackupService.swift in Sources */,
 				3F3C75C6A9C1E793EE1C67B6 /* SchemaVersions.swift in Sources */,
 				BE709F9BAC58AC2CBC1171EB /* ActivityShareSheet.swift in Sources */,
 				F32D22281946EC4D1F386853 /* AddItemDetectionPreview.swift in Sources */,

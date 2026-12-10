@@ -103,7 +103,7 @@ struct SettingsView: View {
     }
 
     private var sharingSection: some View {
-        SettingsCard(title: "Sharing") {
+        SettingsCard(title: "Sharing & Data") {
             Button {
                 showImportSheet = true
             } label: {
@@ -112,6 +112,20 @@ struct SettingsView: View {
                     subtitle: "Scan a QR code or paste copied list text.",
                     icon: "square.and.arrow.down",
                     iconColor: AppColors.accentSuccess
+                )
+            }
+            .buttonStyle(.plain)
+
+            SettingsDivider()
+
+            NavigationLink {
+                BackupRestoreView()
+            } label: {
+                SettingsRow(
+                    title: "Backup & Restore",
+                    subtitle: "Save your lists to a file or restore them.",
+                    icon: "externaldrive",
+                    iconColor: AppColors.accentPrimary
                 )
             }
             .buttonStyle(.plain)
