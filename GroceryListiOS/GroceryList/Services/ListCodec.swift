@@ -47,6 +47,10 @@ enum ListCodec {
     static let importQueryKey = "import"
     static let importFragmentPrefix = "#import="
     static let sharedPayloadPrefix = "GLIST1:"
+    /// Longest link we put in an offline QR code (QR version 40-M holds 2,331 bytes).
+    static let maxOfflineQRLength = 2_000
+    static let maxNameLength = 200
+    static let maxQuantityTextLength = 40
 
     private struct SharedGroceryListPayload: Codable {
         let version: Int
@@ -66,28 +70,35 @@ enum ListCodec {
         let isCompleted: Bool
     }
 
+    /// Compact link format shared with the web app (src/shareCodec.js).
+    /// `u` (quantity text such as "500 g") was added in 2.0; older readers ignore it.
     private struct SlimItem: Codable {
         let t: String
         let q: Int?
         let c: String?
         let s: String?
         let k: Int?
+        let u: String?
     }
 
     static func encode(items: [GroceryItem]) -> String? {
-        let active = items.filter { !$0.isArchived }
+        let active = stableSortedForSharing(items.filter { !$0.isArchived })
         guard !active.isEmpty, active.count <= maxLinkItems else { return nil }
 
         let slim: [SlimItem] = active.map { item in
-            SlimItem(
-                t: item.name,
+            let unit = item.quantityText.map { String($0.prefix(maxQuantityTextLength)) }
+            return SlimItem(
+                t: String(item.name.prefix(maxNameLength)),
                 q: {
-                    guard let qty = item.quantityValue, qty > 1 else { return nil }
+                    // With a unit ("500 g") the number lives in `u`; sending q too made
+                    // older readers show "500x paneer".
+                    guard unit == nil, let qty = item.quantityValue, qty > 1 else { return nil }
                     return qty
                 }(),
                 c: item.categoryId == "misc" ? nil : item.categoryId,
                 s: item.storeId,
-                k: item.isCompleted ? 1 : nil
+                k: item.isCompleted ? 1 : nil,
+                u: unit
             )
         }
 
@@ -104,39 +115,95 @@ enum ListCodec {
             base64 = payload
         }
 
-        guard let data = Data(base64Encoded: base64),
-              let json = String(data: data, encoding: .utf8),
-              let slim = try? JSONDecoder().decode([SlimItem].self, from: Data(json.utf8)),
-              !slim.isEmpty else {
+        guard let data = decodeTolerantBase64(base64),
+              let slim = try? JSONDecoder().decode([SlimItem].self, from: data),
+              !slim.isEmpty,
+              slim.count <= maxLinkItems else {
             return nil
         }
 
-        return slim.map { entry in
-            ImportedListItem(
-                name: entry.t,
+        let items: [ImportedListItem] = slim.compactMap { entry in
+            let name = String(entry.t.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxNameLength))
+            guard !name.isEmpty else { return nil }
+            let unit = entry.u?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .prefix(maxQuantityTextLength)
+            return ImportedListItem(
+                name: name,
                 quantityValue: {
-                    guard let qty = entry.q, qty > 1 else { return nil }
+                    guard let qty = entry.q, qty > 1, qty <= 9_999 else { return nil }
                     return qty
                 }(),
-                categoryId: entry.c ?? "misc",
-                storeId: entry.s,
+                quantityText: unit.flatMap { $0.isEmpty ? nil : String($0) },
+                categoryId: safeIdentifier(entry.c) ?? "misc",
+                storeId: safeIdentifier(entry.s),
                 isCompleted: entry.k == 1
             )
         }
+        return items.isEmpty ? nil : items
     }
 
+    /// Items in the order the sender sees them (`sortOrder`), keeping the original order
+    /// for ties so the result does not depend on SwiftData's relationship order.
+    static func stableSortedForSharing(_ items: [GroceryItem]) -> [GroceryItem] {
+        items.enumerated()
+            .sorted { lhs, rhs in
+                lhs.element.sortOrder != rhs.element.sortOrder
+                    ? lhs.element.sortOrder < rhs.element.sortOrder
+                    : lhs.offset < rhs.offset
+            }
+            .map(\.element)
+    }
+
+    /// Accepts standard base64 or base64url, with or without padding, percent-encoded or not,
+    /// and with "+" turned into spaces by form decoding (as `URLSearchParams` does on the web).
+    static func decodeTolerantBase64(_ raw: String) -> Data? {
+        var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if value.contains("%"), let unescaped = value.removingPercentEncoding {
+            value = unescaped
+        }
+        value = value
+            .replacingOccurrences(of: " ", with: "+")
+            .replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
+        let padding = (4 - value.count % 4) % 4
+        if padding > 0, !value.hasSuffix("=") {
+            value += String(repeating: "=", count: padding)
+        }
+        return Data(base64Encoded: value)
+    }
+
+    /// Category and store ids are short slugs; anything else from a link is ignored.
+    /// Custom store slugs may contain non-Latin letters ("café-x"), so letters and digits
+    /// from any script are accepted here. Use `asciiIdentifier` for the hosted API.
+    static func safeIdentifier(_ raw: String?) -> String? {
+        guard let raw, !raw.isEmpty, raw.count <= 64 else { return nil }
+        guard raw.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }) else { return nil }
+        return raw
+    }
+
+    /// The hosted share API accepts only `[A-Za-z0-9_-]{1,64}` ids.
+    static func asciiIdentifier(_ raw: String?) -> String? {
+        guard let id = safeIdentifier(raw), id.unicodeScalars.allSatisfy(\.isASCII) else { return nil }
+        return id
+    }
+
+    /// Offline share link: `https://smartgrocerylists.app/app#import=<base64>`.
+    /// The list travels in the URL fragment, which browsers never send to the server.
+    /// Readers back to 1.0.1 (iOS and web) accept this form; the query form stays accepted.
     static func shareURL(for items: [GroceryItem]) -> URL? {
         guard let encoded = encode(items: items) else { return nil }
-        var components = URLComponents()
-        components.scheme = "https"
-        components.host = shareHost
-        components.path = sharePath
-        components.queryItems = [URLQueryItem(name: importQueryKey, value: encoded)]
-        return components.url
+        return URL(string: "https://\(shareHost)\(sharePath)\(importFragmentPrefix)\(encoded)")
     }
 
     static func shareLinkURL(for list: GroceryList) -> URL? {
         shareURL(for: list.items.filter { !$0.isArchived })
+    }
+
+    /// The offline link, if it is short enough to fit in a QR code.
+    static func offlineQRLink(for list: GroceryList) -> String? {
+        guard let link = shareLinkString(for: list), link.count <= maxOfflineQRLength else { return nil }
+        return link
     }
 
     static func shareLinkString(for list: GroceryList) -> String? {
@@ -157,17 +224,26 @@ enum ListCodec {
             let path = url.path
             if path.hasPrefix(shortSharePathPrefix) {
                 let id = String(path.dropFirst(shortSharePathPrefix.count))
-                return id.isEmpty ? nil : id
+                return isValidShortId(id) ? id : nil
             }
         }
 
-        guard let range = trimmed.range(of: shortSharePathPrefix) else { return nil }
-        let suffix = trimmed[range.upperBound...]
+        // Pasted messages: only look for "/s/<id>" next to our own host, so unrelated text
+        // containing "/s/" is not mistaken for a share link.
+        guard let hostRange = trimmed.range(of: shareHost + shortSharePathPrefix, options: .caseInsensitive) else {
+            return nil
+        }
+        let suffix = trimmed[hostRange.upperBound...]
         let id = suffix
-            .split(whereSeparator: { $0.isWhitespace || $0 == "?" || $0 == "#" || $0 == "/" })
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
             .first
             .map(String.init) ?? ""
-        return id.isEmpty ? nil : id
+        return isValidShortId(id) ? id : nil
+    }
+
+    /// Short-link ids: 6 (1.0.x) to 12 (2.0) ASCII letters and digits.
+    static func isValidShortId(_ id: String) -> Bool {
+        (6...12).contains(id.count) && id.unicodeScalars.allSatisfy { $0.isASCII && CharacterSet.alphanumerics.contains($0) }
     }
 
     static func parseImportPayload(from raw: String) -> [ImportedListItem]? {
@@ -291,8 +367,10 @@ enum ListCodec {
 
     private static func decodeSharedPayload(_ raw: String) -> ParsedSharedList? {
         let encoded = String(raw.dropFirst(sharedPayloadPrefix.count))
-        guard let compressed = base64URLDecode(encoded),
+        guard encoded.count <= 64_000,
+              let compressed = base64URLDecode(encoded),
               let json = decompress(compressed),
+              json.count <= 1_000_000,
               let payload = try? JSONDecoder().decode(SharedGroceryListPayload.self, from: json),
               payload.type == "grocery-list",
               payload.version == 1,
@@ -346,7 +424,12 @@ enum ListCodec {
     private static func extractPayload(from raw: String) -> String? {
         if raw.contains(importFragmentPrefix) {
             let parts = raw.components(separatedBy: importFragmentPrefix)
-            return parts.last?.trimmingCharacters(in: .whitespacesAndNewlines)
+            // A pasted message may continue after the link ("…#import=W3s… see you!").
+            return parts.last?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .split(whereSeparator: \.isWhitespace)
+                .first
+                .map(String.init)
         }
 
         guard let components = URLComponents(string: raw) else { return nil }

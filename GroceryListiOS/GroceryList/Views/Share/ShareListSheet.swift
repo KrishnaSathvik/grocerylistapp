@@ -11,6 +11,7 @@ struct ShareListSheet: View {
     @State private var toastMessage: String?
     @State private var shortShareURL: URL?
     @State private var isCreatingLink = false
+    @State private var confirmHostedQR = false
 
     private var shareItems: [GroceryItem] {
         list.items.filter { !$0.isArchived }
@@ -62,7 +63,7 @@ struct ShareListSheet: View {
                 if let toastMessage {
                     Text(toastMessage)
                         .font(AppTypography.metadata.weight(.semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color(uiColor: .systemBackground))
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
                         .background(AppColors.ink.opacity(0.92))
@@ -70,15 +71,28 @@ struct ShareListSheet: View {
                         .padding(.bottom, 24)
                 }
             }
-            .task {
-                shortShareURL = await ShareLinkService.createShortLink(for: list, context: modelContext)
+            .confirmationDialog(
+                "This list is too long for an offline QR code",
+                isPresented: $confirmHostedQR,
+                titleVisibility: .visible
+            ) {
+                Button("Create Link and Show QR") { createLinkThenShowQR() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("A copy of the list will be uploaded to smartgrocerylists.app and kept for 90 days so the QR code can point to it.")
             }
         }
         .adaptiveSheetPresentation(.page)
     }
 
+    /// Nothing is uploaded when this sheet opens. The QR code carries the list itself
+    /// (offline link) whenever it fits; a hosted link is used only if the user already
+    /// created one with "Send Link" or agreed to create one for the QR code.
     private var qrLink: String? {
-        shortShareURL?.absoluteString ?? ListCodec.shareLinkString(for: list)
+        if let offline = ListCodec.offlineQRLink(for: list) { return offline }
+        guard let hosted = shortShareURL?.absoluteString,
+              hosted.count <= ListCodec.maxOfflineQRLength else { return nil }
+        return hosted
     }
 
     private var emptyState: some View {
@@ -148,6 +162,11 @@ struct ShareListSheet: View {
             }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(isCreatingLink)
+
+            Text("Creates a link on smartgrocerylists.app that anyone with it can open for 90 days.")
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColors.inkSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .appCard()
     }
@@ -156,7 +175,7 @@ struct ShareListSheet: View {
         VStack(spacing: 0) {
             ShareOptionRow(
                 title: "Show QR Code",
-                subtitle: "Same link, scannable.",
+                subtitle: "Scan from another phone. Works offline for most lists.",
                 icon: AppIcons.qrCode,
                 tint: AppColors.accentSuccess
             ) {
@@ -185,7 +204,7 @@ struct ShareListSheet: View {
             if let cached = shortShareURL {
                 url = cached
             } else {
-                let created = await ShareLinkService.createShortLink(for: list, context: modelContext)
+                let created = await ShareLinkService.createShortLink(for: list)
                 shortShareURL = created
                 url = created
             }
@@ -201,11 +220,29 @@ struct ShareListSheet: View {
     }
 
     private func showQRCode() {
-        guard qrLink != nil else {
+        if qrLink != nil {
+            showQR = true
+        } else if shareItems.count <= ListCodec.maxLinkItems {
+            confirmHostedQR = true
+        } else {
             showToast("List too large to share")
-            return
         }
-        showQR = true
+    }
+
+    private func createLinkThenShowQR() {
+        isCreatingLink = true
+        Task {
+            let created = await ShareLinkService.createShortLink(for: list)
+            isCreatingLink = false
+            // createShortLink falls back to the long link when the upload fails; only a
+            // link short enough for a QR code is useful here.
+            guard let created, created.absoluteString.count <= ListCodec.maxOfflineQRLength else {
+                showToast("Couldn't create a link. Try Copy as Text.")
+                return
+            }
+            shortShareURL = created
+            showQR = true
+        }
     }
 
     private func copyAsText() {

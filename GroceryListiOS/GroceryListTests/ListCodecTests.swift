@@ -60,7 +60,7 @@ final class ListCodecTests: XCTestCase {
         XCTAssertNil(ListCodec.encode(items: items))
     }
 
-    func testShareURLUsesWebBaseAndQueryParam() {
+    func testShareURLUsesWebBaseAndFragment() {
         let items = [GroceryItem(name: "milk", categoryId: "dairy")]
         guard let url = ListCodec.shareURL(for: items) else {
             XCTFail("Expected share URL")
@@ -68,8 +68,11 @@ final class ListCodecTests: XCTestCase {
         }
         XCTAssertEqual(url.host, ListCodec.shareHost)
         XCTAssertEqual(url.path, ListCodec.sharePath)
-        let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
-        XCTAssertNotNil(components?.queryItems?.first(where: { $0.name == ListCodec.importQueryKey })?.value)
+        // The list rides in the fragment, which browsers never send to the server.
+        XCTAssertNil(url.query)
+        XCTAssertTrue(url.absoluteString.hasPrefix("https://smartgrocerylists.app/app#import="))
+        XCTAssertFalse(url.absoluteString.contains("%"), "1.0.1 readers do not percent-decode the fragment")
+        XCTAssertEqual(ListCodec.parseImportPayload(from: url.absoluteString)?.first?.name, "milk")
     }
 
     func testDecodeWebFixtureFromQueryURL() {
@@ -243,5 +246,100 @@ final class ListCodecTests: XCTestCase {
         XCTAssertEqual(items.count, 2)
         XCTAssertEqual(items[0] as? String, "Here's my grocery list — Weekly Groceries")
         XCTAssertEqual(items[1] as? URL, url)
+    }
+
+    // MARK: - 2.0 link format
+
+    private func base64(_ json: String) -> String {
+        Data(json.utf8).base64EncodedString()
+    }
+
+    func testQuantityTextRoundTripsAndOmitsBareNumber() throws {
+        let items = [GroceryItem(name: "paneer", quantityValue: 500, quantityText: "500 g", categoryId: "dairy")]
+        let encoded = try XCTUnwrap(ListCodec.encode(items: items))
+        let json = String(data: try XCTUnwrap(Data(base64Encoded: encoded)), encoding: .utf8) ?? ""
+        XCTAssertTrue(json.contains("\"u\":\"500 g\""))
+        XCTAssertFalse(json.contains("\"q\""), "q would make older readers show 500x")
+
+        let decoded = try XCTUnwrap(ListCodec.decode(encoded))
+        XCTAssertEqual(decoded.first?.quantityText, "500 g")
+        XCTAssertNil(decoded.first?.quantityValue)
+    }
+
+    func testEncodeFollowsSortOrder() throws {
+        let items = [
+            GroceryItem(name: "second", sortOrder: 2),
+            GroceryItem(name: "first", sortOrder: 1),
+        ]
+        let decoded = try XCTUnwrap(ListCodec.decode(try XCTUnwrap(ListCodec.encode(items: items))))
+        XCTAssertEqual(decoded.map(\.name), ["first", "second"])
+    }
+
+    func testDecodeAcceptsPlusTurnedIntoSpace() throws {
+        // "[{\"t\":\"tofu>?\"}]" encodes with a "+" in standard base64.
+        let raw = base64("[{\"t\":\"tofu>?\"}]")
+        XCTAssertTrue(raw.contains("+") || raw.contains("/"))
+        let mangled = raw.replacingOccurrences(of: "+", with: " ")
+        XCTAssertEqual(ListCodec.decode(mangled)?.first?.name, "tofu>?")
+    }
+
+    func testDecodeAcceptsBase64URLWithoutPadding() throws {
+        let raw = base64("[{\"t\":\"tofu>?\"}]")
+        let url = raw
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+        XCTAssertEqual(ListCodec.decode(url)?.first?.name, "tofu>?")
+    }
+
+    func testDecodeAcceptsPercentEncodedPayload() throws {
+        let raw = base64("[{\"t\":\"tofu>?\"}]")
+        let escaped = try XCTUnwrap(raw.addingPercentEncoding(withAllowedCharacters: .alphanumerics))
+        XCTAssertEqual(ListCodec.parseImportPayload(from: "https://smartgrocerylists.app/app#import=\(escaped)")?.first?.name, "tofu>?")
+    }
+
+    func testFragmentLinkInsidePastedMessage() {
+        let text = "Here you go https://smartgrocerylists.app/app#import=\(webFixtureBase64) see you soon"
+        XCTAssertEqual(ListCodec.parseImportPayload(from: text)?.count, 2)
+    }
+
+    func testDecodeRejectsTooManyItems() {
+        let json = "[" + (0..<51).map { "{\"t\":\"item \($0)\"}" }.joined(separator: ",") + "]"
+        XCTAssertNil(ListCodec.decode(base64(json)))
+    }
+
+    func testDecodeSanitizesFields() throws {
+        let longName = String(repeating: "a", count: 300)
+        let json = "[{\"t\":\"  \"},{\"t\":\"\(longName)\",\"c\":\"<script>\",\"s\":\"costco\",\"q\":-4}]"
+        let decoded = try XCTUnwrap(ListCodec.decode(base64(json)))
+        XCTAssertEqual(decoded.count, 1, "empty names are skipped")
+        XCTAssertEqual(decoded.first?.name.count, ListCodec.maxNameLength)
+        XCTAssertEqual(decoded.first?.categoryId, "misc")
+        XCTAssertEqual(decoded.first?.storeId, "costco")
+        XCTAssertNil(decoded.first?.quantityValue)
+    }
+
+    func testOldReaderShapeStillDecodes() {
+        // Payload with only the 1.0 keys and no "u".
+        XCTAssertEqual(ListCodec.decode(webFixtureBase64)?.first?.quantityValue, 2)
+    }
+
+    func testShortShareIdValidation() {
+        XCTAssertEqual(ListCodec.extractShortShareId(from: "https://smartgrocerylists.app/s/AbC123"), "AbC123")
+        XCTAssertEqual(ListCodec.extractShortShareId(from: "https://smartgrocerylists.app/s/AbCdEfGh2345"), "AbCdEfGh2345")
+        XCTAssertEqual(
+            ListCodec.extractShortShareId(from: "My list: https://smartgrocerylists.app/s/AbCdEfGh2345 thanks!"),
+            "AbCdEfGh2345"
+        )
+        XCTAssertNil(ListCodec.extractShortShareId(from: "https://smartgrocerylists.app/s/abc"))
+        XCTAssertNil(ListCodec.extractShortShareId(from: "https://smartgrocerylists.app/s/AbCdEfGh23456789"))
+        XCTAssertNil(ListCodec.extractShortShareId(from: "see docs/s/readme1 for details"))
+    }
+
+    func testOfflineQRLinkFitsTypicalList() throws {
+        let list = GroceryList(name: "Weekly")
+        list.items = (0..<20).map { GroceryItem(name: "item number \($0)", categoryId: "produce", storeId: "costco", sortOrder: $0) }
+        let link = try XCTUnwrap(ListCodec.offlineQRLink(for: list))
+        XCTAssertLessThanOrEqual(link.count, ListCodec.maxOfflineQRLength)
     }
 }

@@ -150,15 +150,42 @@ private struct QRScannerRepresentable: UIViewControllerRepresentable {
             try? scanner.startScanning()
         }
 
-        func dataScanner(_ dataScanner: DataScannerViewController, didTapOn item: RecognizedItem) {
-            switch item {
-            case .barcode(let barcode):
-                if let payload = barcode.payloadStringValue {
-                    onScan(payload)
-                }
-            default:
-                break
+        private var didDeliver = false
+
+        /// Groceries codes are picked up as soon as they are recognized; nobody has to
+        /// tap the highlight. Other QR codes still need a tap, so a stray code nearby
+        /// does not close the scanner.
+        func dataScanner(
+            _ dataScanner: DataScannerViewController,
+            didAdd addedItems: [RecognizedItem],
+            allItems: [RecognizedItem]
+        ) {
+            for item in addedItems {
+                guard case .barcode(let barcode) = item,
+                      let payload = barcode.payloadStringValue,
+                      Self.looksLikeGroceriesCode(payload) else { continue }
+                deliver(payload)
+                return
             }
+        }
+
+        func dataScanner(_ dataScanner: DataScannerViewController, didTapOn item: RecognizedItem) {
+            guard case .barcode(let barcode) = item, let payload = barcode.payloadStringValue else { return }
+            deliver(payload)
+        }
+
+        private func deliver(_ payload: String) {
+            guard !didDeliver else { return }
+            didDeliver = true
+            scanner?.stopScanning()
+            HapticsService.selection()
+            onScan(payload)
+        }
+
+        static func looksLikeGroceriesCode(_ payload: String) -> Bool {
+            let lowered = payload.lowercased()
+            return lowered.contains(ListCodec.shareHost)
+                || payload.hasPrefix(ListCodec.sharedPayloadPrefix)
         }
     }
 }

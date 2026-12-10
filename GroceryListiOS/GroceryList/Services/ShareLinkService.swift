@@ -39,7 +39,10 @@ enum ShareLinkService {
         let completed: Bool?
     }
 
-    static func createShortLink(for list: GroceryList, context: ModelContext) async -> URL? {
+    /// Uploads the list and returns a hosted `/s/<id>` link (kept 90 days), or the offline
+    /// `#import=` link if the upload fails. Call only after the user explicitly asks to send a link.
+    @MainActor
+    static func createShortLink(for list: GroceryList) async -> URL? {
         guard let payload = buildPayload(for: list) else { return nil }
 
         guard let body = try? JSONEncoder().encode(payload) else {
@@ -72,7 +75,7 @@ enum ShareLinkService {
 
     static func fetchSharedList(id: String) async -> ParsedSharedList? {
         let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty,
+        guard ListCodec.isValidShortId(trimmed),
               let url = URL(string: "https://smartgrocerylists.app/api/share/\(trimmed)") else {
             return nil
         }
@@ -87,22 +90,24 @@ enum ShareLinkService {
             }
 
             let payload = try JSONDecoder().decode(RemoteSharePayload.self, from: data)
-            let items = payload.items.map { entry in
-                ImportedListItem(
-                    name: entry.name,
+            let items: [ImportedListItem] = payload.items.prefix(ListCodec.maxLinkItems).compactMap { entry in
+                let name = String(entry.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(ListCodec.maxNameLength))
+                guard !name.isEmpty else { return nil }
+                return ImportedListItem(
+                    name: name,
                     quantityValue: {
-                        guard let qty = entry.quantity, qty > 1 else { return nil }
+                        guard let qty = entry.quantity, qty > 1, qty <= 9_999 else { return nil }
                         return qty
                     }(),
-                    quantityText: entry.quantityText,
-                    categoryId: entry.categoryId ?? "misc",
-                    storeId: entry.storeId,
-                    notes: entry.notes,
+                    quantityText: entry.quantityText.map { String($0.prefix(ListCodec.maxQuantityTextLength)) },
+                    categoryId: ListCodec.safeIdentifier(entry.categoryId) ?? "misc",
+                    storeId: ListCodec.safeIdentifier(entry.storeId),
+                    notes: entry.notes.map { String($0.prefix(500)) },
                     isCompleted: entry.completed ?? false
                 )
             }
             guard !items.isEmpty else { return nil }
-            return ParsedSharedList(listName: payload.name, items: items)
+            return ParsedSharedList(listName: String(payload.name.prefix(100)), items: items)
         } catch {
             return nil
         }
@@ -119,22 +124,27 @@ enum ShareLinkService {
     }
 
     private static func buildPayload(for list: GroceryList) -> SharePayload? {
-        let active = list.items.filter { !$0.isArchived }
+        let active = ListCodec.stableSortedForSharing(list.items.filter { !$0.isArchived })
         guard !active.isEmpty, active.count <= ListCodec.maxLinkItems else { return nil }
 
+        // Values are clipped to the server's limits (api/_lib/share.js) so one long
+        // field cannot get the whole upload rejected.
+        let trimmedName = list.name.trimmingCharacters(in: .whitespacesAndNewlines)
         return SharePayload(
-            name: list.name,
-            items: active.map { item in
-                ShareItem(
-                    name: item.name,
+            name: String((trimmedName.isEmpty ? "Grocery list" : trimmedName).prefix(100)),
+            items: active.compactMap { item in
+                let name = String(item.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(ListCodec.maxNameLength))
+                guard !name.isEmpty else { return nil }
+                return ShareItem(
+                    name: name,
                     quantity: {
                         guard let qty = item.quantityValue, qty > 1 else { return nil }
-                        return qty
+                        return min(qty, 9_999)
                     }(),
-                    quantityText: item.quantityText,
-                    categoryId: item.categoryId == "misc" ? nil : item.categoryId,
-                    storeId: item.storeId,
-                    notes: item.notes,
+                    quantityText: item.quantityText.map { String($0.prefix(ListCodec.maxQuantityTextLength)) },
+                    categoryId: item.categoryId == "misc" ? nil : ListCodec.asciiIdentifier(item.categoryId),
+                    storeId: ListCodec.asciiIdentifier(item.storeId),
+                    notes: item.notes.map { String($0.prefix(500)) },
                     completed: item.isCompleted
                 )
             }

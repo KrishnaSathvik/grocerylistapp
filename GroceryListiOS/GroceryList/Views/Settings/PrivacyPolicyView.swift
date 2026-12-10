@@ -12,7 +12,7 @@ struct PrivacyPolicyView: View {
                         Text("Privacy Policy")
                             .font(AppTypography.onboardingTitle)
                             .foregroundStyle(AppColors.ink)
-                        Text("Last updated: June 2026")
+                        Text("Last updated: December 2026")
                             .font(AppTypography.caption)
                             .foregroundStyle(AppColors.inkSecondary)
                     }
@@ -24,7 +24,17 @@ struct PrivacyPolicyView: View {
 
                     policySection(
                         title: "Sharing and import",
-                        body: "Lists are only shared when you choose to share them. QR codes and shared text contain the list data you export. The other person receives their own copy."
+                        body: "Lists are only shared when you choose to share them. QR codes, Copy as Text and offline links carry the list inside the code or text itself; nothing is uploaded. The other person receives their own copy."
+                    )
+
+                    policySection(
+                        title: "Hosted share links",
+                        body: "When you tap Send Link (or create a link for a long list's QR code), a copy of that list — item names, quantities, notes, categories, stores and checked state — is uploaded to smartgrocerylists.app to create a short link. Anyone with the link can open it for 90 days, after which it is deleted automatically. Nothing is uploaded just by opening the Share screen."
+                    )
+
+                    policySection(
+                        title: "Backups",
+                        body: "Backup files you export are saved wherever you choose (for example Files or iCloud Drive). The app does not upload them."
                     )
 
                     policySection(
