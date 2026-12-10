@@ -263,12 +263,26 @@ final class Phase4Tests: XCTestCase {
         store.recordCompletion(name: "eggs", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil, at: day1)
         store.recordCompletion(name: "eggs", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil, at: day5)
         XCTAssertEqual(store.entries.first?.completionCount, 2)
-        store.revertRecentCompletion(name: "eggs", at: day5.addingTimeInterval(30))
+        store.revertRecentCompletion(name: "eggs", checkedAt: day5, at: day5.addingTimeInterval(30))
         XCTAssertEqual(store.entries.first?.completionCount, 1)
         XCTAssertEqual(store.entries.first?.lastCompletedAt, day1)
-        // Un-checking much later is not an accident and changes nothing.
-        store.revertRecentCompletion(name: "eggs", at: day5.addingTimeInterval(86_400))
+        // Un-checking an item whose check-off is no longer the latest one changes nothing.
+        store.revertRecentCompletion(name: "eggs", checkedAt: day5, at: day5.addingTimeInterval(60))
         XCTAssertEqual(store.entries.first?.completionCount, 1)
+    }
+
+    func testUncheckingOldSameNamedItemElsewhereKeepsRecentCheck() throws {
+        let (store, url) = makeHistoryStore()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let listA = try XCTUnwrap(GroceryListService.createList(name: "A", context: context))
+        let listB = try XCTUnwrap(GroceryListService.createList(name: "B", context: context))
+        let oldMilk = try XCTUnwrap(GroceryItemService.addItems(name: "milk", to: listB, context: context).first)
+        oldMilk.isCompleted = true
+        oldMilk.completedAt = Date(timeIntervalSinceNow: -86_400)
+        let newMilk = try XCTUnwrap(GroceryItemService.addItems(name: "milk", to: listA, context: context).first)
+        GroceryItemService.toggleComplete(newMilk, context: context, historyStore: store)
+        GroceryItemService.toggleComplete(oldMilk, context: context, historyStore: store)
+        XCTAssertEqual(store.entries.map(\.matchKey), ["milk"], "list A's check-off is kept")
     }
 
     func testDeletingListsAndClearingCompletedKeepHistory() throws {

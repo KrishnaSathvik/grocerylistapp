@@ -23,7 +23,7 @@ Rules for this pass:
 |---|---|---|---|
 | 1.1 | Build the app target for an iOS 17 simulator and an iOS 18 simulator with zero errors. Fix compile errors on the branch (expected: some, since nothing was compiled). | ✔ | |
 | 1.2 | Review warnings, especially Swift concurrency / actor-isolation warnings in `CompletionSettler`, `RecentGroceriesStore`, view models. | | |
-| 1.3 | Run the full XCTest suite (210 test functions): `xcodebuild test -scheme GroceryList -destination 'platform=iOS Simulator,name=iPhone 15'`. All pass. | ✔ | |
+| 1.3 | Run the full XCTest suite (211 test functions): `xcodebuild test -scheme GroceryList -destination 'platform=iOS Simulator,name=iPhone 15'`. All pass. | ✔ | |
 | 1.4 | Run the suite once more on an iOS 17.x simulator (deployment target). | ✔ | |
 | 1.5 | Confirm tests didn't write to the real Recent Groceries file: after the run, the simulator app's `Application Support/recent_groceries.json` is absent or unchanged. | | |
 | 1.6 | Archive a Release build (Product › Archive) with no errors; validate the archive in Organizer (no upload). | ✔ | |

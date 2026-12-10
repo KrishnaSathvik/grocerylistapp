@@ -15,13 +15,13 @@ Environment: Linux cloud container, Node 22, Chromium + Playwright. **No macOS, 
 The web checks were re-run after the commits landed; the results match.
 
 ## Written but NOT run (iOS XCTest) ⏳
-210 test functions exist in `GroceryListTests`. New or changed in this branch:
+211 test functions exist in `GroceryListTests`. New or changed in this branch:
 - `DataSafetyTests` (9): replace and undo, backup round trip and additive restore, store files moved aside.
 - `ParserRegressionTests` (16): "and" phrases, in/at/from, aliases, learned rules, ties, quantities.
 - `ListCodecTests` (+11, 27 total): fragment URL, `u` round trip, sort order, `+` as space, base64url, percent-encoding, pasted fragment link, caps, sanitizing, short-id validation, QR length.
 - `UXFixTests` (9): U-1 contrast, U-2 grouping, U-3 labels, U-6 duplicates, B-13 undo, reorder, corrected-category rename.
-- `Phase4Tests` (22): quick-add feedback and compact preview, duplicate keys and flows, search matching, Recent Groceries (persistence, bound, merge, corruption quarantine, clear deletes the file, accidental-check revert, list deletion, restore merge, old backups), add from Recent Groceries.
-- `ReleaseHardeningTests` (9): check-off settling, duplicate-safe import, duplicate-safe move.
+- `Phase4Tests` (23): quick-add feedback and compact preview, duplicate keys and flows, search matching, Recent Groceries (persistence, bound, merge, corruption quarantine, clear deletes the file, accidental-check revert, same-named item on another list, list deletion, restore merge, old backups), add from Recent Groceries.
+- `ReleaseHardeningTests` (9): check-off settling, duplicate-safe import (checked-off imports ignored), duplicate-safe move.
 - Updated: `QuantityParserServiceTests.testLeadingOneIsQuantityOfOne`; `AuditFixTests` learning reset (fixes B-12).
 
 **None of these have been compiled or executed.** The code was reviewed by reading only. Expect some compile fixes on the first Xcode build.

@@ -64,16 +64,6 @@ final class ReleaseHardeningTests: XCTestCase {
         XCTAssertFalse(settler.contains(eggs))
     }
 
-    func testSettleAllClearsImmediately() throws {
-        let list = try makeList("All", items: ["tea"])
-        let tea = try item("tea", in: list)
-        let settler = CompletionSettler(delay: .seconds(5))
-        GroceryItemService.toggleComplete(tea, context: context, historyStore: history)
-        settler.itemToggled(tea)
-        settler.settleAll()
-        XCTAssertFalse(settler.contains(tea))
-    }
-
     // MARK: Import duplicates
 
     func testImportFindsOnlyOpenDuplicates() throws {
@@ -85,6 +75,14 @@ final class ReleaseHardeningTests: XCTestCase {
             ImportedListItem(name: "apples", quantityValue: nil, categoryId: "produce", storeId: nil, isCompleted: false),
         ]
         XCTAssertEqual(ListImportService.duplicates(in: imported, against: list).map(\.name), ["milk"])
+    }
+
+    func testCheckedOffImportedItemsAreNotDuplicates() throws {
+        let list = try makeList("Home", items: ["milk"])
+        let imported = [
+            ImportedListItem(name: "Milk", quantityValue: nil, categoryId: "dairy", storeId: nil, isCompleted: true),
+        ]
+        XCTAssertTrue(ListImportService.duplicates(in: imported, against: list).isEmpty)
     }
 
     func testImportAddsEverythingByDefault() throws {

@@ -3,11 +3,12 @@ import SwiftData
 
 enum ListImportService {
     /// Imported items whose name matches an item still open on `list` (same rule as quick
-    /// add: case, spacing and simple plurals are ignored). Completed items don't count.
+    /// add: case, spacing and simple plurals are ignored). Checked-off items, on either
+    /// side, don't count.
     static func duplicates(in imported: [ImportedListItem], against list: GroceryList) -> [ImportedListItem] {
         let openKeys = DuplicateItemDetector.openItemKeys(in: list)
         guard !openKeys.isEmpty else { return [] }
-        return imported.filter { openKeys.contains(DuplicateItemDetector.matchKey(for: $0.name)) }
+        return imported.filter { !$0.isCompleted && openKeys.contains(DuplicateItemDetector.matchKey(for: $0.name)) }
     }
 
     /// Adds the imported items after the list's existing items. Nothing on the list is

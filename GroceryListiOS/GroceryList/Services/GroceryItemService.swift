@@ -136,6 +136,7 @@ enum GroceryItemService {
         context: ModelContext,
         historyStore: RecentGroceriesStore = .shared
     ) -> Bool {
+        let checkedAt = item.completedAt
         item.isCompleted.toggle()
         item.completedAt = item.isCompleted ? .now : nil
         if let list = item.list {
@@ -152,7 +153,11 @@ enum GroceryItemService {
             )
         } else if saved {
             // Un-checked right after checking: an accidental tap, not a completion.
-            historyStore.revertRecentCompletion(name: item.name)
+            // Only this item's own check-off is taken back (not a same-named item's
+            // on another list), and only if it was checked moments ago.
+            if let checkedAt {
+                historyStore.revertRecentCompletion(name: item.name, checkedAt: checkedAt)
+            }
         }
         return saved
     }
@@ -192,7 +197,6 @@ enum GroceryItemService {
         return created
     }
 
-    @discardableResult
     /// Open items in `items` whose name matches an open item already on `targetList`
     /// (same matching as quick add). Moving them would leave two entries.
     static func duplicatesWhenMoving(_ items: [GroceryItem], to targetList: GroceryList) -> [GroceryItem] {
@@ -204,6 +208,7 @@ enum GroceryItemService {
         }
     }
 
+    @discardableResult
     static func assignItems(_ items: [GroceryItem], to targetList: GroceryList, context: ModelContext) -> Bool {
         let startOrder = (targetList.items.map(\.sortOrder).max() ?? -1) + 1
         for (offset, item) in items.enumerated() {

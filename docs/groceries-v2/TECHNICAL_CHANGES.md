@@ -132,7 +132,7 @@ Branch `claude/great-clarke-pw0uvu`. Audit IDs refer to `BASELINE_AUDIT.md`; sta
 - **Device backup:** the file is in Application Support and is *not* excluded from iCloud/computer backups, like the rest of the app's data. It's never uploaded by the app.
 - **Corruption:** an undecodable file is moved to `recent_groceries.corrupt.json` (not overwritten) and history starts empty; the next check-off writes a fresh file.
 - **Clear:** More › Sharing & Data › Clear Recent Groceries empties the cache and deletes the file.
-- **Counts:** `completionCount` counts separate check-offs. Re-checking within 10 minutes is the same completion; un-checking within 10 minutes (`revertRecentCompletion`) takes the check-off back — the entry is removed if it was the first, otherwise the count and date are restored from `previousCompletedAt`. Un-checking later leaves history alone.
+- **Counts:** `completionCount` counts separate check-offs. Re-checking within 10 minutes is the same completion; un-checking within 10 minutes (`revertRecentCompletion`, given the item's own `completedAt`, which must be the entry's latest check-off) takes the check-off back — the entry is removed if it was the first, otherwise the count and date are restored from `previousCompletedAt`. Un-checking later leaves history alone.
 - **List deletion / Clear Completed** never touch history. **Restore** merges: entries are only added, or replaced by a *newer* entry with the same key; nothing is removed or downgraded.
 - **Test isolation:** every test that writes history passes its own temp-file store; `.shared` is only the production default.
 
@@ -146,7 +146,7 @@ Branch `claude/great-clarke-pw0uvu`. Audit IDs refer to `BASELINE_AUDIT.md`; sta
 ### Duplicate-safe import (shared lists)
 - `ListImportService.duplicates(in:against:)`: imported items whose match key equals an **open** item on the destination.
 - `ListImportService.addItems(_:to:skippingDuplicates:context:)` returns `(added, skipped)`. Default adds everything; existing items are never modified or merged.
-- `ImportConfirmSheet` shows a card ("N items are already on “X”", their names, toggle "Don’t add these again", **off by default**) only when there are duplicates; the Add button reads "Add N Items to “X”" when the toggle is on. Replace and Save as New List are unchanged.
+- `ImportConfirmSheet` shows a card ("N items are already on “X”", their names, toggle "Don’t add these again", **off by default**) only when there are duplicates; the Add button reads "Add N Items to “X”" when the toggle is on, and is disabled if that would add nothing. Checked-off imported items never count as duplicates. Replace and Save as New List are unchanged.
 
 ### Duplicate-safe move between lists
 - `GroceryItemService.duplicatesWhenMoving(_:to:)`: open selected items whose match key equals an open item on the target.
@@ -154,5 +154,5 @@ Branch `claude/great-clarke-pw0uvu`. Audit IDs refer to `BASELINE_AUDIT.md`; sta
 - `ListDetailViewModel.assignSelected(to:from:skippingDuplicates:context:)`.
 
 ### Tests
-- `Phase4Tests` (+7): corrupt file quarantine, Clear deletes the file, accidental check taken back, revert restores the previous completion, list deletion / Clear Completed keep history, restore never removes or downgrades, backups without `recentGroceries` decode.
-- `ReleaseHardeningTests` (9): settling (settles, un-check cancels, settleAll), import duplicates (open only, default adds all, skip only when asked), move duplicates (detection, Move All, Move Only the Others).
+- `Phase4Tests` (+8): corrupt file quarantine, Clear deletes the file, accidental check taken back, un-checking an old same-named item on another list keeps the recent check, revert restores the previous completion, list deletion / Clear Completed keep history, restore never removes or downgrades, backups without `recentGroceries` decode.
+- `ReleaseHardeningTests` (9): settling (settles, un-check cancels), import duplicates (open only, checked-off imports ignored, default adds all, skip only when asked), move duplicates (detection, Move All, Move Only the Others).

@@ -41,13 +41,6 @@ final class CompletionSettler {
         }
     }
 
-    /// Moves everything that is still waiting (e.g. when leaving the screen).
-    func settleAll() {
-        tasks.values.forEach { $0.cancel() }
-        tasks.removeAll()
-        settlingIds.removeAll()
-    }
-
     private func finish(_ id: UUID) {
         tasks[id] = nil
         if UIAccessibility.isReduceMotionEnabled {

@@ -76,6 +76,8 @@ struct ImportConfirmSheet: View {
                                 onAdd(skipDuplicates)
                                 dismiss()
                             }
+                            // Everything is already on the list and the user chose to skip it.
+                            .disabled(skipDuplicates && duplicateNames.count >= items.count)
                             .buttonStyle(PrimaryButtonStyle())
                             .accessibilityLabel("Add imported items to \(destinationListName)")
 

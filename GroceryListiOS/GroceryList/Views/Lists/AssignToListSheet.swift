@@ -27,6 +27,8 @@ struct AssignToListSheet: View {
             dismiss()
         } else {
             duplicateTarget = target
+            let count = GroceryItemService.duplicatesWhenMoving(movingItems, to: target).count
+            lastDuplicateTitle = "\(count) item\(count == 1 ? " is" : "s are") already on \u{201C}\(target.name)\u{201D}"
         }
     }
 
@@ -113,8 +115,11 @@ struct AssignToListSheet: View {
         .presentationDetents([.medium, .large])
     }
 
+    /// Kept while the alert animates away, so its title doesn't go blank.
+    @State private var lastDuplicateTitle = ""
+
     private var duplicateAlertTitle: String {
-        guard let target = duplicateTarget else { return "" }
+        guard let target = duplicateTarget else { return lastDuplicateTitle }
         let count = GroceryItemService.duplicatesWhenMoving(movingItems, to: target).count
         return "\(count) item\(count == 1 ? " is" : "s are") already on \u{201C}\(target.name)\u{201D}"
     }

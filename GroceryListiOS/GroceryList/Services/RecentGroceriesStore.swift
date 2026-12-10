@@ -109,14 +109,17 @@ final class RecentGroceriesStore: @unchecked Sendable {
 
     /// Takes back a check-off the user reverses soon after (an accidental tap): the
     /// count goes back down, or the entry disappears if that was its only check-off.
-    /// Un-checking later leaves history alone.
-    func revertRecentCompletion(name rawName: String, at date: Date = .now) {
+    /// Un-checking later leaves history alone. `checkedAt` is when the item being
+    /// un-checked was checked; it must be recent and must be the entry's latest
+    /// check-off, so un-checking an older same-named item elsewhere changes nothing.
+    func revertRecentCompletion(name rawName: String, checkedAt: Date, at date: Date = .now) {
         let key = DuplicateItemDetector.matchKey(for: rawName.trimmingCharacters(in: .whitespacesAndNewlines))
-        guard !key.isEmpty else { return }
+        guard !key.isEmpty, date.timeIntervalSince(checkedAt) <= Self.repeatCheckWindow else { return }
         mutate { entries in
             guard let index = entries.firstIndex(where: { $0.matchKey == key }) else { return }
             let entry = entries[index]
-            guard date.timeIntervalSince(entry.lastCompletedAt) <= Self.repeatCheckWindow else { return }
+            // Stored dates are whole seconds (ISO 8601), hence the small tolerance.
+            guard abs(entry.lastCompletedAt.timeIntervalSince(checkedAt)) <= 2 else { return }
             if entry.completionCount <= 1 || entry.previousCompletedAt == nil {
                 entries.remove(at: index)
             } else {
