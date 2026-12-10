@@ -111,4 +111,72 @@ final class Phase4Tests: XCTestCase {
         XCTAssertEqual(viewModel.searchText, "")
         XCTAssertFalse(viewModel.isSearching)
     }
+
+    // MARK: Recent items
+
+    private func makeHistoryStore() -> (PurchaseHistoryStore, URL) {
+        let url = FileManager.default.temporaryDirectory
+            .appending(path: "history-\(UUID().uuidString).json")
+        return (PurchaseHistoryStore(fileURL: url), url)
+    }
+
+    func testHistoryRecordsCountsAndPersists() {
+        let (store, url) = makeHistoryStore()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let early = Date(timeIntervalSince1970: 1_000)
+        let late = Date(timeIntervalSince1970: 2_000)
+        store.recordPurchase(name: "Eggs", categoryId: "dairy", storeId: "costco", quantityValue: 2, quantityText: nil, at: early)
+        store.recordPurchase(name: "egg", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil, at: late)
+        store.recordPurchase(name: "Bread", categoryId: "bakery", storeId: nil, quantityValue: nil, quantityText: nil, at: early)
+
+        let reloaded = PurchaseHistoryStore(fileURL: url)
+        XCTAssertEqual(reloaded.entries.count, 2)
+        let eggs = reloaded.entries.first { $0.matchKey == "egg" }
+        XCTAssertEqual(eggs?.purchaseCount, 2)
+        XCTAssertEqual(eggs?.lastPurchasedAt, late)
+        XCTAssertEqual(reloaded.recent().first?.matchKey, "egg", "most recent first")
+        XCTAssertEqual(reloaded.recent(excludingKeys: ["egg"]).map(\.matchKey), ["bread"])
+    }
+
+    func testHistoryIsBounded() {
+        let (store, url) = makeHistoryStore()
+        defer { try? FileManager.default.removeItem(at: url) }
+        for index in 0..<(PurchaseHistoryStore.maxEntries + 10) {
+            store.recordPurchase(
+                name: "item \(index)", categoryId: "misc", storeId: nil, quantityValue: nil, quantityText: nil,
+                at: Date(timeIntervalSince1970: TimeInterval(index))
+            )
+        }
+        XCTAssertEqual(store.entries.count, PurchaseHistoryStore.maxEntries)
+        XCTAssertNil(store.entries.first { $0.name == "item 0" }, "oldest entries are dropped")
+    }
+
+    func testHistoryMergeKeepsNewer() {
+        let (store, url) = makeHistoryStore()
+        defer { try? FileManager.default.removeItem(at: url) }
+        store.recordPurchase(name: "milk", categoryId: "dairy", storeId: nil, quantityValue: nil, quantityText: nil,
+                             at: Date(timeIntervalSince1970: 5_000))
+        let older = PurchaseHistoryEntry(matchKey: "milk", name: "Milk", categoryId: "beverages", storeId: nil,
+                                         quantityValue: nil, quantityText: nil, purchaseCount: 9,
+                                         lastPurchasedAt: Date(timeIntervalSince1970: 1_000))
+        let fresh = PurchaseHistoryEntry(matchKey: "rice", name: "Rice", categoryId: "pantry", storeId: nil,
+                                         quantityValue: nil, quantityText: "2 kg", purchaseCount: 1,
+                                         lastPurchasedAt: Date(timeIntervalSince1970: 1_000))
+        XCTAssertEqual(store.merge([older, fresh]), 1)
+        XCTAssertEqual(store.entries.first { $0.matchKey == "milk" }?.categoryId, "dairy")
+        store.clear()
+        XCTAssertTrue(PurchaseHistoryStore(fileURL: url).entries.isEmpty)
+    }
+
+    func testAddFromHistoryKeepsCategoryStoreAndQuantity() throws {
+        let list = try XCTUnwrap(GroceryListService.createList(name: "Repeat", context: context))
+        let entry = PurchaseHistoryEntry(matchKey: "paneer", name: "Paneer", categoryId: "dairy", storeId: "ravis-corner",
+                                         quantityValue: nil, quantityText: "400 g", purchaseCount: 3, lastPurchasedAt: .now)
+        let created = GroceryItemService.addFromHistory([entry], to: list, context: context)
+        let item = try XCTUnwrap(created.first)
+        XCTAssertEqual(item.categoryId, "dairy")
+        XCTAssertEqual(item.storeId, "ravis-corner")
+        XCTAssertEqual(item.quantityText, "400 g")
+        XCTAssertFalse(item.isCompleted)
+    }
 }

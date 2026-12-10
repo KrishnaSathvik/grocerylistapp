@@ -17,6 +17,7 @@ struct ListDetailHeader: View {
     var onSelectItems: () -> Void = {}
     var onReorderItems: () -> Void = {}
     var onSearch: (() -> Void)? = nil
+    var onAddRecent: () -> Void = {}
 
     @State private var showListOptions = false
 
@@ -102,6 +103,10 @@ struct ListDetailHeader: View {
                     showListOptions = false
                     onReorderItems()
                 },
+                onAddRecent: {
+                    showListOptions = false
+                    onAddRecent()
+                },
                 onRename: {
                     showListOptions = false
                     onRenameList()
@@ -132,6 +137,7 @@ private struct ListOptionsSheet: View {
     let canReorderItems: Bool
     let onSelectItems: () -> Void
     let onReorderItems: () -> Void
+    let onAddRecent: () -> Void
     let onRename: () -> Void
     let onToggleCompletedVisibility: () -> Void
     let onClearCompleted: () -> Void
@@ -141,6 +147,11 @@ private struct ListOptionsSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
+                    optionRow(
+                        title: "Add Recent Items",
+                        systemImage: "clock.arrow.circlepath",
+                        action: onAddRecent
+                    )
                     if canSelectItems {
                         optionRow(
                             title: "Select Items",
@@ -200,7 +211,7 @@ private struct ListOptionsSheet: View {
     }
 
     private var listOptionsSheetHeight: CGFloat {
-        var rows: CGFloat = 3 // rename, completed visibility, delete
+        var rows: CGFloat = 4 // add recent, rename, completed visibility, delete
         if canClearCompleted { rows += 1 }
         if canSelectItems { rows += 1 }
         if canReorderItems { rows += 1 }

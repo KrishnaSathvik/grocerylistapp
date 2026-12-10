@@ -77,6 +77,16 @@ final class ListDetailViewModel {
         QuickAddFeedback.announce(created.map(\.name))
     }
 
+    func addRecent(_ entries: [PurchaseHistoryEntry], to list: GroceryList, context: ModelContext) {
+        let created = GroceryItemService.addFromHistory(entries, to: list, context: context)
+        guard !created.isEmpty else { return }
+        HapticsService.add()
+        if let message = QuickAddFeedback.toastMessage(forAddedCount: created.count) {
+            showInfoToast(message)
+        }
+        QuickAddFeedback.announce(created.map(\.name))
+    }
+
     func toggleComplete(_ item: GroceryItem, context: ModelContext) {
         guard showSaveFailureIfNeeded(GroceryItemService.toggleComplete(item, context: context)) else { return }
         HapticsService.check()

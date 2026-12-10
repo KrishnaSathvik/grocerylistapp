@@ -23,6 +23,8 @@ struct GroceriesBackup: Codable, Equatable {
     var customCategories: [CategoryService.CategoryInfo]
     var categoryOrder: [String]?
     var learningRules: [BackupRule]
+    /// Added in 2.0; absent in older backups.
+    var purchaseHistory: [PurchaseHistoryEntry]? = nil
 
     struct BackupList: Codable, Equatable {
         var id: UUID
@@ -169,7 +171,8 @@ enum BackupService {
                     useCount: rule.useCount,
                     updatedAt: rule.updatedAt
                 )
-            }
+            },
+            purchaseHistory: PurchaseHistoryStore.shared.entries
         )
     }
 
@@ -308,6 +311,10 @@ enum BackupService {
         }
 
         PersistenceService.save(context: context, operation: "restore backup")
+        if let history = backup.purchaseHistory, !history.isEmpty {
+            PurchaseHistoryStore.shared.merge(history)
+        }
+
         return restorePlan.summary
     }
 

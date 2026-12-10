@@ -137,7 +137,52 @@ enum GroceryItemService {
         if let list = item.list {
             touchList(list)
         }
-        return PersistenceService.save(context: context, operation: "toggle item completion")
+        let saved = PersistenceService.save(context: context, operation: "toggle item completion")
+        if saved, item.isCompleted {
+            PurchaseHistoryStore.shared.recordPurchase(
+                name: item.name,
+                categoryId: item.categoryId,
+                storeId: item.storeId,
+                quantityValue: item.quantityValue,
+                quantityText: item.quantityText
+            )
+        }
+        return saved
+    }
+
+    /// Adds remembered groceries as new items with their last category, store and
+    /// quantity (no re-parsing, so custom stores and corrected categories survive).
+    @discardableResult
+    static func addFromHistory(
+        _ entries: [PurchaseHistoryEntry],
+        to list: GroceryList,
+        context: ModelContext
+    ) -> [GroceryItem] {
+        guard !entries.isEmpty else { return [] }
+        var sortOrder = nextSortOrder(for: list)
+        var created: [GroceryItem] = []
+        for entry in entries {
+            let normalized = CategoryLearningService.normalize(entry.name)
+            let item = GroceryItem(
+                name: entry.name,
+                normalizedName: normalized,
+                quantityValue: entry.quantityValue,
+                quantityText: entry.quantityText,
+                categoryId: entry.categoryId,
+                storeId: entry.storeId,
+                iconName: nil,
+                imageAssetName: ProductImageCatalog.assetName(for: normalized),
+                sortOrder: sortOrder,
+                list: list
+            )
+            context.insert(item)
+            list.items.append(item)
+            created.append(item)
+            sortOrder += 1
+        }
+        touchList(list)
+        PersistenceService.save(context: context, operation: "add recent items")
+        return created
     }
 
     @discardableResult

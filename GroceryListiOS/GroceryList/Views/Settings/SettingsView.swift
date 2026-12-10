@@ -10,6 +10,7 @@ struct SettingsView: View {
     @State private var showImportSheet = false
     @State private var showPrivacyPolicySafari = false
     @State private var statusMessage: String?
+    @State private var confirmClearHistory = false
 
     private var colorSchemePreference: Binding<AppColorSchemePreference> {
         Binding(
@@ -129,6 +130,33 @@ struct SettingsView: View {
                 )
             }
             .buttonStyle(.plain)
+
+            SettingsDivider()
+
+            Button {
+                confirmClearHistory = true
+            } label: {
+                SettingsRow(
+                    title: "Clear Recent Items",
+                    subtitle: "Forget the groceries suggested from past shopping.",
+                    icon: "clock.arrow.circlepath",
+                    iconColor: AppColors.accentDestructive,
+                    showsChevron: false
+                )
+            }
+            .buttonStyle(.plain)
+            .confirmationDialog(
+                "Clear recent items?",
+                isPresented: $confirmClearHistory,
+                titleVisibility: .visible
+            ) {
+                Button("Clear Recent Items", role: .destructive) {
+                    PurchaseHistoryStore.shared.clear()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Suggestions start over. Your lists are not changed.")
+            }
         }
     }
 

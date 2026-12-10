@@ -168,6 +168,9 @@
 		FAC34AE5A112D03701340481 /* Phase4Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DD9690B3ECC92CDB5AAEDE5 /* Phase4Tests.swift */; };
 		3ED51D423560993DD48D7323 /* DuplicateItemDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDDA47643136D5E027CDA99D /* DuplicateItemDetector.swift */; };
 		93921C5BF13BD647A9E70ED7 /* DuplicateAddAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF599D74775C779C83A7384C /* DuplicateAddAlert.swift */; };
+		7C52B39E068F037A978A94EF /* PurchaseHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF34D18601AF79FF5A9A0958 /* PurchaseHistoryStore.swift */; };
+		18CE2774CD05A4DA70D4CC51 /* RecentItemChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30454E1E55663D67C74B92AA /* RecentItemChips.swift */; };
+		B7C1D6C0E3D80A83C593FF70 /* RecentItemsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B946B97F3916CB8BF48A2B3A /* RecentItemsSheet.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -345,6 +348,9 @@
 		5DD9690B3ECC92CDB5AAEDE5 /* Phase4Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase4Tests.swift; sourceTree = "<group>"; };
 		BDDA47643136D5E027CDA99D /* DuplicateItemDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuplicateItemDetector.swift; sourceTree = "<group>"; };
 		DF599D74775C779C83A7384C /* DuplicateAddAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuplicateAddAlert.swift; sourceTree = "<group>"; };
+		AF34D18601AF79FF5A9A0958 /* PurchaseHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseHistoryStore.swift; sourceTree = "<group>"; };
+		30454E1E55663D67C74B92AA /* RecentItemChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentItemChips.swift; sourceTree = "<group>"; };
+		B946B97F3916CB8BF48A2B3A /* RecentItemsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentItemsSheet.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -415,6 +421,7 @@
 		3CB408D3ABCAE94A9C298F6B /* Lists */ = {
 			isa = PBXGroup;
 			children = (
+				B946B97F3916CB8BF48A2B3A /* RecentItemsSheet.swift */,
 				F708F73768EF8DACD8F92F5C /* AllItemsListContent.swift */,
 				99B84F638F74FDE3E98D6314 /* AssignToListSheet.swift */,
 				94BC6A32A09F1E56225BDCBE /* CategoryGroupedListContent.swift */,
@@ -478,6 +485,7 @@
 		54FE5E34995DE10F87DF7B85 /* Components */ = {
 			isa = PBXGroup;
 			children = (
+				30454E1E55663D67C74B92AA /* RecentItemChips.swift */,
 				DF599D74775C779C83A7384C /* DuplicateAddAlert.swift */,
 				5E6B4E2940128F52F948347D /* ActivityShareSheet.swift */,
 				A2F3FA05AAFFD149D6E4A55B /* AddItemDetectionPreview.swift */,
@@ -591,6 +599,7 @@
 		6EE67047A4B2648DDBB08231 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				AF34D18601AF79FF5A9A0958 /* PurchaseHistoryStore.swift */,
 				BDDA47643136D5E027CDA99D /* DuplicateItemDetector.swift */,
 				6729078B7540053039CEEF83 /* StoreLabelRegistry.swift */,
 				AF9E02C0C5271F9F6821BE1F /* GroceryPhraseGuard.swift */,
@@ -817,6 +826,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B7C1D6C0E3D80A83C593FF70 /* RecentItemsSheet.swift in Sources */,
+				18CE2774CD05A4DA70D4CC51 /* RecentItemChips.swift in Sources */,
+				7C52B39E068F037A978A94EF /* PurchaseHistoryStore.swift in Sources */,
 				93921C5BF13BD647A9E70ED7 /* DuplicateAddAlert.swift in Sources */,
 				3ED51D423560993DD48D7323 /* DuplicateItemDetector.swift in Sources */,
 				6F9B8FEC312838DCA2157AAF /* StoreLabelRegistry.swift in Sources */,

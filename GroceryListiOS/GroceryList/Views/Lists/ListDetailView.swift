@@ -26,6 +26,7 @@ struct ListDetailView: View {
     @State private var showRenameSheet = false
     @State private var showClearCompletedAlert = false
     @State private var showDeleteListAlert = false
+    @State private var showRecentItems = false
     /// Two footnote lines; scales with Dynamic Type.
     @ScaledMetric(relativeTo: .footnote) private var quickAddSlotHeight: CGFloat = 36
 
@@ -65,7 +66,8 @@ struct ListDetailView: View {
                         onSearch: isListEmpty ? nil : {
                             viewModel.startSearch()
                             isSearchFocused = true
-                        }
+                        },
+                        onAddRecent: { showRecentItems = true }
                     )
 
                     if viewModel.isSearching {
@@ -94,8 +96,16 @@ struct ListDetailView: View {
                             ZStack(alignment: .topLeading) {
                                 if viewModel.draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                                     if isQuickAddFocused {
-                                        QuickAddHelperText()
+                                        let recents = recentSuggestions
+                                        if recents.isEmpty {
+                                            QuickAddHelperText()
+                                                .transition(.opacity)
+                                        } else {
+                                            RecentItemChips(entries: recents) { entry in
+                                                viewModel.addRecent([entry], to: list, context: modelContext)
+                                            }
                                             .transition(.opacity)
+                                        }
                                     }
                                 } else {
                                     AddItemDetectionPreview(text: viewModel.draftText, modelContext: modelContext)
@@ -217,6 +227,11 @@ struct ListDetailView: View {
         .onChange(of: showAddItem) { _, isShowing in
             if !isShowing { addItemPrefill = "" }
         }
+        .adaptiveSheet(isPresented: $showRecentItems) {
+            RecentItemsSheet(list: list) { entries in
+                viewModel.addRecent(entries, to: list, context: modelContext)
+            }
+        }
         .duplicateAddAlert(
             pending: $viewModel.pendingDuplicateAdd,
             onAddAll: { viewModel.confirmDuplicateAdd($0, newOnly: false, to: list, context: modelContext) },
@@ -242,6 +257,11 @@ struct ListDetailView: View {
 
     private var activeItems: [GroceryItem] {
         list.items.filter { !$0.isCompleted && !$0.isArchived }
+    }
+
+    /// Recently bought groceries that aren't already waiting on this list.
+    private var recentSuggestions: [PurchaseHistoryEntry] {
+        PurchaseHistoryStore.shared.recent(limit: 8, excludingKeys: DuplicateItemDetector.openItemKeys(in: list))
     }
 
     private var selectableItems: [GroceryItem] {

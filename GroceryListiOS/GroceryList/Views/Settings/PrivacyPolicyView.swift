@@ -38,6 +38,11 @@ struct PrivacyPolicyView: View {
                     )
 
                     policySection(
+                        title: "Recent items",
+                        body: "To suggest groceries you buy often, the app remembers items you check off (name, category, store, quantity). This history stays on your device, is included in backups you export, and can be cleared in More › Sharing & Data."
+                    )
+
+                    policySection(
                         title: "Feedback",
                         body: "If you send feedback by email, your message and optional diagnostics (app version, iOS version, device model) are sent only when you choose to send. Grocery list contents are not included by default."
                     )
