@@ -20,7 +20,9 @@ function marketingStaticPages() {
     }
   };
 
-  const attachMiddleware = (server) => {
+  // In dev the PWA entry is the source /index.html; in preview (built dist/)
+  // finalize-dist.mjs has moved it to /app/index.html.
+  const attachMiddleware = (server, { preview = false } = {}) => {
     server.middlewares.use((req, res, next) => {
       const [pathname, query = ""] = (req.url ?? "").split("?");
 
@@ -38,7 +40,7 @@ function marketingStaticPages() {
       }
 
       if (pathname === "/app" || pathname === "/app/") {
-        req.url = `/index.html${query ? `?${query}` : ""}`;
+        req.url = `${preview ? "/app/index.html" : "/index.html"}${query ? `?${query}` : ""}`;
       }
       rewriteMarketingRoute(req);
       next();
@@ -48,7 +50,7 @@ function marketingStaticPages() {
   return {
     name: "marketing-static-pages",
     configureServer: attachMiddleware,
-    configurePreviewServer: attachMiddleware,
+    configurePreviewServer: (server) => attachMiddleware(server, { preview: true }),
   };
 }
 
@@ -57,9 +59,12 @@ export default defineConfig({
     react(),
     marketingStaticPages(),
     VitePWA({
-      scope: "/app/",
+      // The web app lives at /app (canonical URL). The scope must contain
+      // start_url, so both are "/app" (which also covers /app/ and /app?…).
+      scope: "/app",
       registerType: "autoUpdate",
       includeAssets: [
+        "logo.png",
         "favicon.ico",
         "favicon.svg",
         "apple-touch-icon.png",
@@ -75,7 +80,7 @@ export default defineConfig({
         background_color: "#faf8f4",
         display: "standalone",
         orientation: "portrait",
-        scope: "/app/",
+        scope: "/app",
         start_url: "/app",
         categories: ["productivity", "food", "utilities"],
         icons: [
@@ -98,13 +103,20 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,woff2}"],
+        // Only the web app shell is precached. Marketing, privacy, support and
+        // shared-list (/s/) pages are plain static pages outside the app scope.
+        // (index.html is the PWA here; finalize-dist.mjs moves it to app/index.html
+        // and rewrites the precache entry accordingly.)
+        globPatterns: ["index.html", "registerSW.js", "assets/**/*.{js,css,woff2}"],
         navigateFallback: "app/index.html",
         navigateFallbackDenylist: [
-          /^\/(favicon|icon|apple-touch-icon|og-image)/,
+          // "/app" scope is a prefix match, so also exclude look-alike paths.
+          /^\/(favicon|icon|apple-touch-icon|android-chrome|og-image)/,
           /^\/$/,
           /^\/privacy(\/|$)/,
           /^\/support(\/|$)/,
+          /^\/s(\/|$)/,
+          /^\/api\//,
         ],
         runtimeCaching: [
           {

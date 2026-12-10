@@ -3,6 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Legacy share links pointed at the site root (/?import=…, /#import=…,
+      // /?share=…). Forward them, payload untouched, to the web app at /app.
+      (function () {
+        try {
+          var search = window.location.search;
+          var hash = window.location.hash;
+          var params = new URLSearchParams(search);
+          if (params.has("import") || params.has("share") || hash.indexOf("#import=") === 0) {
+            window.location.replace("/app" + search + hash);
+          }
+        } catch (e) {}
+      })();
+    </script>
     <title>Groceries — Smart Lists for iOS</title>
     <meta
       name="description"
@@ -79,6 +93,7 @@
           <a class="site-nav__link" href="#see-it-in-action">Demo</a>
           <a class="site-nav__link" href="#features">Features</a>
           <a class="site-nav__link" href="#how-it-works">How it works</a>
+          <a class="site-nav__link site-nav__link--muted" href="/app" title="Use Groceries in your browser">Web app</a>
         </nav>
       </div>
     </header>
@@ -664,6 +679,7 @@ Costco:
           <span class="brand__name">Groceries — Smart Lists</span>
         </a>
         <nav class="site-footer__links" aria-label="Footer">
+          <a href="/app">Use it in your browser</a>
           <a href="/support">Support</a>
           <a href="/privacy">Privacy Policy</a>
         </nav>

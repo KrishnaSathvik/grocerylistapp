@@ -2,10 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Smart App Banner: pass the actual share URL to the iOS app. Inserted
+      // synchronously before the rest of <head> is parsed. (Safari's handling of
+      // a script-inserted app-argument has not been verified on device.)
+      (function () {
+        try {
+          var meta = document.createElement("meta");
+          meta.name = "apple-itunes-app";
+          meta.content = "app-id=6785659442, app-argument=" + window.location.origin + window.location.pathname;
+          document.head.appendChild(meta);
+        } catch (e) {}
+      })();
+    </script>
+    <noscript><meta name="apple-itunes-app" content="app-id=6785659442" /></noscript>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
     <title>Shared Grocery List — Groceries — Smart Lists</title>
     <meta name="description" content="Preview and import a shared grocery list in Groceries — Smart Lists." />
-    <link rel="canonical" href="https://smartgrocerylists.app/s/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Groceries — Smart Lists" />
     <meta property="og:title" content="Groceries — Smart Lists" />
@@ -13,12 +27,10 @@
     <meta property="og:image" content="https://smartgrocerylists.app/og-image.png?v=8" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:url" content="https://smartgrocerylists.app/s/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Groceries — Smart Lists" />
     <meta name="twitter:description" content="A grocery list was shared with you. Open in the app to import your own copy." />
     <meta name="twitter:image" content="https://smartgrocerylists.app/og-image.png?v=8" />
-    <meta name="apple-itunes-app" content="app-id=6785659442, app-argument=https://smartgrocerylists.app" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=8" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico?v=8" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=8" />
@@ -213,11 +225,17 @@
         openApp.textContent = "Open Shared List in App";
         actions.appendChild(openApp);
 
+        const openWeb = document.createElement("a");
+        openWeb.className = "btn btn-secondary";
+        openWeb.href = `/app?share=${encodeURIComponent(shareId)}`;
+        openWeb.textContent = "Open in web app";
+        actions.appendChild(openWeb);
+
         root.appendChild(actions);
 
         const footnote = document.createElement("p");
         footnote.className = "footnote";
-        footnote.textContent = 'Already installed? Tap "Open Shared List in App" to import your own copy.';
+        footnote.textContent = 'Already installed? Tap "Open Shared List in App" to import your own copy. Not on iPhone? Use "Open in web app".';
         root.appendChild(footnote);
       }
 

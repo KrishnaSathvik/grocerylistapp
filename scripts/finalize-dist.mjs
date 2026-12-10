@@ -38,8 +38,14 @@ if (fs.existsSync(swPath)) {
 const registerPath = path.join(dist, "registerSW.js");
 if (fs.existsSync(registerPath)) {
   let register = fs.readFileSync(registerPath, "utf8");
-  register = register.replace(/scope:\s*'\/'/, "scope: '/app/'");
+  // The web app's canonical URL is /app, so the service worker scope is "/app"
+  // (covers /app, /app/ and /app?…; must contain the manifest start_url "/app").
+  register = register.replace(/scope:\s*(['"])[^'"]*\1/, "scope: '/app'");
+  if (!/scope:\s*'\/app'/.test(register)) {
+    console.error("finalize-dist: could not set service worker scope in registerSW.js");
+    process.exit(1);
+  }
   fs.writeFileSync(registerPath, register);
 }
 
-console.log("finalize-dist: marketing homepage at /, web app at /app/");
+console.log("finalize-dist: marketing homepage at /, web app at /app");
