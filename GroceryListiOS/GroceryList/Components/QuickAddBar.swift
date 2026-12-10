@@ -54,6 +54,35 @@ struct QuickAddBar: View {
     private func submitIfValid() {
         guard !trimmed.isEmpty else { return }
         onSubmit()
+        // Return resigns the text field; put focus back so several items can be added
+        // in a row without reopening the keyboard.
+        if let focus {
+            DispatchQueue.main.async {
+                focus.wrappedValue = true
+            }
+        }
+    }
+}
+
+/// What to tell the user after a quick add. Single items show up in the list right
+/// away, so only batches get a toast; VoiceOver hears both.
+enum QuickAddFeedback {
+    static func toastMessage(forAddedCount count: Int) -> String? {
+        count > 1 ? "Added \(count) items" : nil
+    }
+
+    static func announcement(for names: [String]) -> String? {
+        switch names.count {
+        case 0: return nil
+        case 1: return "Added \(names[0])"
+        default: return "Added \(names.count) items: \(names.joined(separator: ", "))"
+        }
+    }
+
+    @MainActor
+    static func announce(_ names: [String]) {
+        guard let message = announcement(for: names) else { return }
+        AccessibilityNotification.Announcement(message).post()
     }
 }
 

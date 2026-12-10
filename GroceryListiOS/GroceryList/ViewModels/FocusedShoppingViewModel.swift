@@ -18,15 +18,20 @@ final class FocusedShoppingViewModel {
         prefilledStoreId: String?,
         prefilledCategoryId: String?
     ) {
-        guard !GroceryItemService.addItems(
+        let created = GroceryItemService.addItems(
             name: draftText,
             to: list,
             context: context,
             prefilledStoreId: prefilledStoreId,
             prefilledCategoryId: prefilledCategoryId
-        ).isEmpty else { return }
+        )
+        guard !created.isEmpty else { return }
         draftText = ""
         HapticsService.add()
+        if let message = QuickAddFeedback.toastMessage(forAddedCount: created.count) {
+            showInfoToast(message)
+        }
+        QuickAddFeedback.announce(created.map(\.name))
     }
 
     func toggleComplete(_ item: GroceryItem, context: ModelContext) {
@@ -77,6 +82,17 @@ final class FocusedShoppingViewModel {
             try? await Task.sleep(for: .seconds(3.5))
             guard !Task.isCancelled else { return }
             undoSnapshot = nil
+            toastMessage = nil
+        }
+    }
+
+    func showInfoToast(_ message: String) {
+        cancelUndoTimer()
+        undoSnapshot = nil
+        toastMessage = message
+        undoDismissTask = Task {
+            try? await Task.sleep(for: .seconds(2.5))
+            guard !Task.isCancelled else { return }
             toastMessage = nil
         }
     }

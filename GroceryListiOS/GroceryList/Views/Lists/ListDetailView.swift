@@ -25,6 +25,8 @@ struct ListDetailView: View {
     @State private var showRenameSheet = false
     @State private var showClearCompletedAlert = false
     @State private var showDeleteListAlert = false
+    /// Two footnote lines; scales with Dynamic Type.
+    @ScaledMetric(relativeTo: .footnote) private var quickAddSlotHeight: CGFloat = 36
 
     init(list: GroceryList, viewModel: ListDetailViewModel, onSwitchList: ((UUID) -> Void)? = nil) {
         self.list = list
@@ -77,15 +79,21 @@ struct ListDetailView: View {
                                 viewModel.addItem(to: list, context: modelContext)
                             })
 
-                            if isQuickAddFocused && viewModel.draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                                QuickAddHelperText()
-                                    .padding(.leading, 4)
-                                    .transition(.opacity.combined(with: .move(edge: .top)))
+                            // One reserved slot for helper text or the live preview, so the
+                            // list below keeps its position while typing.
+                            ZStack(alignment: .topLeading) {
+                                if viewModel.draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                    if isQuickAddFocused {
+                                        QuickAddHelperText()
+                                            .transition(.opacity)
+                                    }
+                                } else {
+                                    AddItemDetectionPreview(text: viewModel.draftText, modelContext: modelContext)
+                                }
                             }
-
-                            AddItemDetectionPreview(text: viewModel.draftText, modelContext: modelContext)
-                                .padding(.leading, 4)
-                                .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: viewModel.draftText)
+                            .padding(.leading, 4)
+                            .frame(minHeight: isQuickAddFocused ? quickAddSlotHeight : 0, alignment: .topLeading)
+                            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: viewModel.draftText.isEmpty)
                         }
                         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isQuickAddFocused)
                     }

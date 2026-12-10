@@ -20,9 +20,14 @@ final class ListDetailViewModel {
     private var undoDismissTask: Task<Void, Never>?
 
     func addItem(to list: GroceryList, context: ModelContext) {
-        guard !GroceryItemService.addItems(name: draftText, to: list, context: context).isEmpty else { return }
+        let created = GroceryItemService.addItems(name: draftText, to: list, context: context)
+        guard !created.isEmpty else { return }
         draftText = ""
         HapticsService.add()
+        if let message = QuickAddFeedback.toastMessage(forAddedCount: created.count) {
+            showInfoToast(message)
+        }
+        QuickAddFeedback.announce(created.map(\.name))
     }
 
     func toggleComplete(_ item: GroceryItem, context: ModelContext) {

@@ -56,13 +56,15 @@ struct QuickAddPreviewContent: Equatable {
     let header: String?
     let lines: [String]
     let moreCount: Int
+    /// Full per-item lines (category, store) for VoiceOver; the visible text is compact.
+    var detailLines: [String]? = nil
 
     var accessibilityLabel: String {
         var parts: [String] = []
         if let header {
             parts.append(header)
         }
-        parts.append(contentsOf: lines)
+        parts.append(contentsOf: detailLines ?? lines)
         if moreCount > 0 {
             parts.append("+\(moreCount) more")
         }
@@ -87,14 +89,12 @@ enum QuickAddPreviewFormatter {
             )
         }
 
-        let maxVisible = 3
-        let visible = Array(confident.prefix(maxVisible))
-        let moreCount = max(confident.count - visible.count, 0)
-
+        // Two lines at most (header + names) so the list below doesn't jump while typing.
         return QuickAddPreviewContent(
             header: "Will add \(confident.count) items:",
-            lines: visible.map { itemLine(for: $0, modelContext: modelContext) },
-            moreCount: moreCount
+            lines: [confident.map { $0.name.capitalized }.joined(separator: ", ")],
+            moreCount: 0,
+            detailLines: confident.map { itemLine(for: $0, modelContext: modelContext) }
         )
     }
 
