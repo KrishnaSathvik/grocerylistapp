@@ -171,6 +171,8 @@
 		7C52B39E068F037A978A94EF /* RecentGroceriesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF34D18601AF79FF5A9A0958 /* RecentGroceriesStore.swift */; };
 		18CE2774CD05A4DA70D4CC51 /* RecentItemChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30454E1E55663D67C74B92AA /* RecentItemChips.swift */; };
 		B7C1D6C0E3D80A83C593FF70 /* RecentGroceriesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B946B97F3916CB8BF48A2B3A /* RecentGroceriesSheet.swift */; };
+		C0E06C44510CE1A86C032DB7 /* CompletionSettler.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1EBFA5DD129513711FFD4C6 /* CompletionSettler.swift */; };
+		3AA768F16F4F2E860111F569 /* ReleaseHardeningTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6DC5957BB8E600EC8D76B54 /* ReleaseHardeningTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -351,6 +353,8 @@
 		AF34D18601AF79FF5A9A0958 /* RecentGroceriesStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentGroceriesStore.swift; sourceTree = "<group>"; };
 		30454E1E55663D67C74B92AA /* RecentItemChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentItemChips.swift; sourceTree = "<group>"; };
 		B946B97F3916CB8BF48A2B3A /* RecentGroceriesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentGroceriesSheet.swift; sourceTree = "<group>"; };
+		D1EBFA5DD129513711FFD4C6 /* CompletionSettler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionSettler.swift; sourceTree = "<group>"; };
+		C6DC5957BB8E600EC8D76B54 /* ReleaseHardeningTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseHardeningTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -453,6 +457,7 @@
 		50FC7FC607A5DF72992AD318 /* GroceryListTests */ = {
 			isa = PBXGroup;
 			children = (
+				C6DC5957BB8E600EC8D76B54 /* ReleaseHardeningTests.swift */,
 				5DD9690B3ECC92CDB5AAEDE5 /* Phase4Tests.swift */,
 				33EB5E85D9FF494F1991789B /* UXFixTests.swift */,
 				34A0869D5D8C62E0C60AEAC6 /* ParserRegressionTests.swift */,
@@ -476,6 +481,7 @@
 		529389268FE012CA42456275 /* ViewModels */ = {
 			isa = PBXGroup;
 			children = (
+				D1EBFA5DD129513711FFD4C6 /* CompletionSettler.swift */,
 				523D2265FFA710FDF70FCC7E /* FocusedShoppingViewModel.swift */,
 				459EFD34CCE61B7FE6A0E331 /* ListDetailViewModel.swift */,
 			);
@@ -803,6 +809,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3AA768F16F4F2E860111F569 /* ReleaseHardeningTests.swift in Sources */,
 				FAC34AE5A112D03701340481 /* Phase4Tests.swift in Sources */,
 				D74E6A03C79399FC3DD1947E /* UXFixTests.swift in Sources */,
 				657423C3F87275981C42CA2F /* ParserRegressionTests.swift in Sources */,
@@ -826,6 +833,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0E06C44510CE1A86C032DB7 /* CompletionSettler.swift in Sources */,
 				B7C1D6C0E3D80A83C593FF70 /* RecentGroceriesSheet.swift in Sources */,
 				18CE2774CD05A4DA70D4CC51 /* RecentItemChips.swift in Sources */,
 				7C52B39E068F037A978A94EF /* RecentGroceriesStore.swift in Sources */,

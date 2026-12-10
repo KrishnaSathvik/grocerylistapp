@@ -211,8 +211,16 @@ struct ListDetailView: View {
             )
         }
         .adaptiveSheet(isPresented: $viewModel.showAssignSheet) {
-            AssignToListSheet(currentListId: list.id) { target in
-                viewModel.assignSelected(to: target, from: list, context: modelContext)
+            AssignToListSheet(
+                currentListId: list.id,
+                movingItems: viewModel.selectedItems(in: list)
+            ) { target, skippingDuplicates in
+                viewModel.assignSelected(
+                    to: target,
+                    from: list,
+                    skippingDuplicates: skippingDuplicates,
+                    context: modelContext
+                )
             }
         }
         .sheet(isPresented: $showSelectedShareSheet) {

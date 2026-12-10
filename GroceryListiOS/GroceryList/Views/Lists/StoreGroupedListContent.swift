@@ -7,9 +7,13 @@ struct StoreGroupedListContent: View {
     let modelContext: ModelContext
 
     private var groups: [ListGroupingService.StoreGroup] {
-        ListGroupingService.groupByStore(
-            items: list.items,
-            includeCompleted: AppSettings.showCompletedInStoreView,
+        // With completed items hidden, just-checked ones still settle in place briefly.
+        let showCompleted = AppSettings.showCompletedInStoreView
+        return ListGroupingService.groupByStore(
+            items: showCompleted
+                ? list.items
+                : list.items.filter { !$0.isCompleted || viewModel.completionSettler.contains($0) },
+            includeCompleted: true,
             storeOrder: StoreService.allStores(context: modelContext).map(\.id)
         )
     }
@@ -33,6 +37,7 @@ struct StoreGroupedListContent: View {
                             ConfigurableItemRow(
                                 item: item,
                                 metadataMode: .categoryOnly,
+                                isCompleted: item.isCompleted,
                                 isSelectionMode: viewModel.isSelectionMode,
                                 isSelected: viewModel.selectedItemIds.contains(item.id),
                                 actions: actions

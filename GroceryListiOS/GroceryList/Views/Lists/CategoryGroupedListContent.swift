@@ -11,7 +11,11 @@ struct CategoryGroupedListContent: View {
     @State private var expandedCategoryIds: Set<String> = []
 
     private var groups: [ListGroupingService.CategoryGroup] {
-        ListGroupingService.groupByCategory(items: list.items, includeCompleted: false)
+        // Open items, plus just-checked ones that are still settling in place.
+        ListGroupingService.groupByCategory(
+            items: list.items.filter { !$0.isCompleted || viewModel.completionSettler.contains($0) },
+            includeCompleted: true
+        )
     }
 
     private var actions: ListItemRowActions {
@@ -36,7 +40,7 @@ struct CategoryGroupedListContent: View {
                         CategoryCardView(
                             categoryId: group.id,
                             label: group.label,
-                            itemCount: group.items.count,
+                            itemCount: group.items.filter { !$0.isCompleted }.count,
                             isExpanded: expandedCategoryIds.contains(group.id)
                         )
                     }
@@ -50,6 +54,7 @@ struct CategoryGroupedListContent: View {
                             ConfigurableItemRow(
                                 item: item,
                                 metadataMode: .storeOnly,
+                                isCompleted: item.isCompleted,
                                 isSelectionMode: viewModel.isSelectionMode,
                                 isSelected: viewModel.selectedItemIds.contains(item.id),
                                 actions: actions

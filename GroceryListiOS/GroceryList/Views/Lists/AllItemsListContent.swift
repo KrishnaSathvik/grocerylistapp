@@ -12,15 +12,25 @@ struct AllItemsListContent: View {
         return list.items.filter { ListDetailViewModel.item($0, matches: query) }
     }
 
+    /// Just-checked items stay in place briefly (not while reordering, where rows must
+    /// match the open items exactly).
+    private func isSettling(_ item: GroceryItem) -> Bool {
+        !viewModel.isReorderMode && viewModel.completionSettler.contains(item)
+    }
+
     private var activeItems: [GroceryItem] {
         visibleItems
-            .filter { !$0.isCompleted && !$0.isArchived }
+            .filter { !$0.isArchived && (!$0.isCompleted || isSettling($0)) }
             .sorted { $0.sortOrder < $1.sortOrder }
+    }
+
+    private var openCount: Int {
+        activeItems.filter { !$0.isCompleted }.count
     }
 
     private var completedItems: [GroceryItem] {
         visibleItems
-            .filter { $0.isCompleted && !$0.isArchived }
+            .filter { $0.isCompleted && !$0.isArchived && !isSettling($0) }
             .sorted { $0.sortOrder < $1.sortOrder }
     }
 
@@ -43,6 +53,7 @@ struct AllItemsListContent: View {
                 ForEach(activeItems) { item in
                     ConfigurableItemRow(
                         item: item,
+                        isCompleted: item.isCompleted,
                         isSelectionMode: viewModel.isSelectionMode,
                         isSelected: viewModel.selectedItemIds.contains(item.id),
                         isReorderMode: viewModel.isReorderMode,
@@ -58,7 +69,7 @@ struct AllItemsListContent: View {
                 .deleteDisabled(true)
             } header: {
                 HStack {
-                    Text("To Get (\(activeItems.count))")
+                    Text("To Get (\(openCount))")
                         .appSectionLabel()
                     Spacer()
                 }

@@ -4,6 +4,9 @@ import SwiftData
 @Observable
 @MainActor
 final class FocusedShoppingViewModel {
+    /// Holds just-checked rows in place briefly so the list doesn't jump under the finger.
+    let completionSettler = CompletionSettler()
+
     var draftText = ""
     var undoSnapshot: DeletedItemSnapshot?
     var toastMessage: String?
@@ -81,6 +84,7 @@ final class FocusedShoppingViewModel {
 
     func toggleComplete(_ item: GroceryItem, context: ModelContext) {
         guard showSaveFailureIfNeeded(GroceryItemService.toggleComplete(item, context: context)) else { return }
+        completionSettler.itemToggled(item)
         HapticsService.check()
     }
 

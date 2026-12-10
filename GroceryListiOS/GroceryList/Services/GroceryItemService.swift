@@ -193,6 +193,17 @@ enum GroceryItemService {
     }
 
     @discardableResult
+    /// Open items in `items` whose name matches an open item already on `targetList`
+    /// (same matching as quick add). Moving them would leave two entries.
+    static func duplicatesWhenMoving(_ items: [GroceryItem], to targetList: GroceryList) -> [GroceryItem] {
+        let targetKeys = DuplicateItemDetector.openItemKeys(in: targetList)
+        guard !targetKeys.isEmpty else { return [] }
+        return items.filter { item in
+            !item.isCompleted && item.list?.id != targetList.id
+                && targetKeys.contains(DuplicateItemDetector.matchKey(for: item.name))
+        }
+    }
+
     static func assignItems(_ items: [GroceryItem], to targetList: GroceryList, context: ModelContext) -> Bool {
         let startOrder = (targetList.items.map(\.sortOrder).max() ?? -1) + 1
         for (offset, item) in items.enumerated() {

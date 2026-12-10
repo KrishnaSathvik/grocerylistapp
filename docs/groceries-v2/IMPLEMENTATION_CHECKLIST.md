@@ -55,12 +55,17 @@ IDs refer to the audit. Status: `[ ]` todo · `[x]` done in source · `[~]` part
 - [x] Duplicate detection on quick add (open items, simple plurals; Add Again / Add Only New / Cancel) — `ae6857c` ⏳
 - [x] Search within a list (header button; name, notes, quantity, category, store) — `e8280d9` ⏳
 - [x] Recent Groceries: on-device list of recently checked-off items (JSON file, 300 max), quick-add chips, Add Recent Groceries picker, backup + clear (not a purchase history, not a repeat-trip flow) — `c96a7f2`, review fixes `8b36473` ⏳
-- [ ] Not done: duplicate check for import-add and Move-to-list; check-off behaviour (rows jumping, whole-row tap); unit-quantity stepper; keep-screen-awake in shopping
+- [x] Recent Groceries renamed (no "purchase" wording) and storage hardened: atomic protected writes, corrupt file moved aside, Clear deletes the file, accidental check taken back — `0167da2` ⏳
+- [x] Check-off no longer jumps: a checked row stays in place ~1.2 s, then moves to Picked up (all list views + Focused Shopping) — release hardening ⏳
+- [x] Duplicate-safe shared-list import (opt-in "Don't add these again", off by default) and Move to list (Move All / Move Only the Others / Cancel); nothing merged or discarded — release hardening ⏳
+- [x] Whole-row tap evaluated and **not** adopted (accidental check-offs) — see `RELEASE_VALIDATION.md`
+- [ ] Deferred: unit-quantity stepper; keep-screen-awake in shopping (no confirmed defect)
 
 ## Phase 5 — Release
 - [x] `PrivacyInfo.xcprivacy` — `6bef40c` ⏳ App Store Connect privacy labels must match
 - [x] Reconcile `project.yml`; stale `generate-xcodeproj.py` removed — `6bef40c` ⏳ `xcodegen` not run
 - [x] SEO: sitemap, canonical, robots, 404, `/s/` noindex, metadata — `3ad6aa5` ⏳ Vercel preview
 - [x] Repo cleanup (Playwright logs, stray screenshot) — `4383980`
-- [ ] ⏳ Xcode build + XCTest, simulator screenshots, upgrade test from 1.0.1, VoiceOver/Dynamic Type, App Store assets
+- [x] Release-validation checklist written — `RELEASE_VALIDATION.md`
+- [ ] ⏳ **Next milestone:** work through `RELEASE_VALIDATION.md` in Xcode: build + XCTest, upgrade test from 1.0.1, device flows, screenshots, VoiceOver/Dynamic Type, version bump
 - [ ] Deploy web/API (needs owner approval) · submit iOS build (needs owner approval)

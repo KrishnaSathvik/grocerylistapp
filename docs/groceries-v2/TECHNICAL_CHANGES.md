@@ -135,3 +135,24 @@ Branch `claude/great-clarke-pw0uvu`. Audit IDs refer to `BASELINE_AUDIT.md`; sta
 - **Counts:** `completionCount` counts separate check-offs. Re-checking within 10 minutes is the same completion; un-checking within 10 minutes (`revertRecentCompletion`) takes the check-off back — the entry is removed if it was the first, otherwise the count and date are restored from `previousCompletedAt`. Un-checking later leaves history alone.
 - **List deletion / Clear Completed** never touch history. **Restore** merges: entries are only added, or replaced by a *newer* entry with the same key; nothing is removed or downgraded.
 - **Test isolation:** every test that writes history passes its own temp-file store; `.shared` is only the production default.
+
+### Check-off settling (row jumping)
+- Before: checking an item moved it out of "To Get" in the same frame, so the row under the finger vanished and the next row slid into its place (easy to check the wrong item when tapping quickly).
+- `ViewModels/CompletionSettler.swift`: each list view model owns one. After a toggle to completed the item's id is held for 1.2 s, then removed with a 0.3 s animation (none with Reduce Motion). Un-checking while settling cancels it.
+- `AllItemsListContent`, `CategoryGroupedListContent`, `StoreGroupedListContent` and `FocusedShoppingView` keep settling items in the open section. Rows there now pass `isCompleted: item.isCompleted`, so the settling row shows the existing checked style (green circle, strikethrough). Counts and the shopping progress bar use the real state immediately. In reorder mode nothing settles, so drag indices match the open items exactly.
+- Side effect: the Stores view with "show completed" on now draws completed rows in the completed style; before, they looked open (empty circle) although they were checked.
+- No colors, layout or components changed.
+
+### Duplicate-safe import (shared lists)
+- `ListImportService.duplicates(in:against:)`: imported items whose match key equals an **open** item on the destination.
+- `ListImportService.addItems(_:to:skippingDuplicates:context:)` returns `(added, skipped)`. Default adds everything; existing items are never modified or merged.
+- `ImportConfirmSheet` shows a card ("N items are already on “X”", their names, toggle "Don’t add these again", **off by default**) only when there are duplicates; the Add button reads "Add N Items to “X”" when the toggle is on. Replace and Save as New List are unchanged.
+
+### Duplicate-safe move between lists
+- `GroceryItemService.duplicatesWhenMoving(_:to:)`: open selected items whose match key equals an open item on the target.
+- `AssignToListSheet` (now given the selected items) asks before moving when there are duplicates: **Move All** (both entries kept), **Move Only the Others** (shown when some aren't duplicates; the duplicates stay on the current list), **Cancel**. Creating a new list from the sheet never asks.
+- `ListDetailViewModel.assignSelected(to:from:skippingDuplicates:context:)`.
+
+### Tests
+- `Phase4Tests` (+7): corrupt file quarantine, Clear deletes the file, accidental check taken back, revert restores the previous completion, list deletion / Clear Completed keep history, restore never removes or downgrades, backups without `recentGroceries` decode.
+- `ReleaseHardeningTests` (9): settling (settles, un-check cancels, settleAll), import duplicates (open only, default adds all, skip only when asked), move duplicates (detection, Move All, Move Only the Others).

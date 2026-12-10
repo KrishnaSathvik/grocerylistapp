@@ -12,10 +12,23 @@ struct AssignToListSheet: View {
     private var lists: [GroceryList]
 
     let currentListId: UUID
-    let onAssign: (GroceryList) -> Void
+    /// The items being moved, used to warn when some are already open on the target.
+    var movingItems: [GroceryItem] = []
+    /// Called with the target and whether to leave the target's duplicates behind.
+    let onAssign: (_ target: GroceryList, _ skippingDuplicates: Bool) -> Void
 
     @State private var searchText = ""
     @State private var isCreatingList = false
+    @State private var duplicateTarget: GroceryList?
+
+    private func choose(_ target: GroceryList) {
+        if GroceryItemService.duplicatesWhenMoving(movingItems, to: target).isEmpty {
+            onAssign(target, false)
+            dismiss()
+        } else {
+            duplicateTarget = target
+        }
+    }
 
     private var filteredLists: [GroceryList] {
         let others = lists.filter { $0.id != currentListId }
@@ -28,8 +41,7 @@ struct AssignToListSheet: View {
             List {
                 ForEach(filteredLists) { list in
                     Button {
-                        onAssign(list)
-                        dismiss()
+                        choose(list)
                     } label: {
                         HStack {
                             ListCardView(list: list)
@@ -68,12 +80,53 @@ struct AssignToListSheet: View {
                         tintHex: tint,
                         context: modelContext
                     ) {
-                        onAssign(list)
+                        // A new list is empty, so there's nothing to collide with.
+                        onAssign(list, false)
                         dismiss()
                     }
                 }
             }
+            .alert(
+                duplicateAlertTitle,
+                isPresented: Binding(
+                    get: { duplicateTarget != nil },
+                    set: { if !$0 { duplicateTarget = nil } }
+                ),
+                presenting: duplicateTarget
+            ) { target in
+                let duplicates = GroceryItemService.duplicatesWhenMoving(movingItems, to: target)
+                Button("Move All") {
+                    onAssign(target, false)
+                    dismiss()
+                }
+                if duplicates.count < movingItems.count {
+                    Button("Move Only the Others") {
+                        onAssign(target, true)
+                        dismiss()
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { target in
+                Text(duplicateAlertMessage(for: target))
+            }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    private var duplicateAlertTitle: String {
+        guard let target = duplicateTarget else { return "" }
+        let count = GroceryItemService.duplicatesWhenMoving(movingItems, to: target).count
+        return "\(count) item\(count == 1 ? " is" : "s are") already on \u{201C}\(target.name)\u{201D}"
+    }
+
+    private func duplicateAlertMessage(for target: GroceryList) -> String {
+        let duplicates = GroceryItemService.duplicatesWhenMoving(movingItems, to: target)
+        let names = duplicates.prefix(4).map(\.name).joined(separator: ", ")
+            + (duplicates.count > 4 ? " and \(duplicates.count - 4) more" : "")
+        var message = "\(names) \(duplicates.count == 1 ? "is" : "are") already on that list and not checked off. Move All keeps both entries; nothing is merged."
+        if duplicates.count < movingItems.count {
+            message += " Move Only the Others leaves \(duplicates.count == 1 ? "it" : "them") here."
+        }
+        return message
     }
 }

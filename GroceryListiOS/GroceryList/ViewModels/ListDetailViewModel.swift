@@ -4,6 +4,9 @@ import SwiftData
 @Observable
 @MainActor
 final class ListDetailViewModel {
+    /// Holds just-checked rows in place briefly so the list doesn't jump under the finger.
+    let completionSettler = CompletionSettler()
+
     var draftText = ""
     /// Everything the current Undo restores; several items after a multi-select delete.
     var undoSnapshots: [DeletedItemSnapshot] = []
@@ -91,6 +94,7 @@ final class ListDetailViewModel {
 
     func toggleComplete(_ item: GroceryItem, context: ModelContext) {
         guard showSaveFailureIfNeeded(GroceryItemService.toggleComplete(item, context: context)) else { return }
+        completionSettler.itemToggled(item)
         HapticsService.check()
     }
 
@@ -233,8 +237,23 @@ final class ListDetailViewModel {
         HapticsService.delete()
     }
 
-    func assignSelected(to target: GroceryList, from list: GroceryList, context: ModelContext) {
-        let items = selectedItems(in: list)
+    /// Moves the selected items. With `skippingDuplicates` (the user's choice in the move
+    /// sheet), items already open on `target` stay on this list; nothing is merged or deleted.
+    func assignSelected(
+        to target: GroceryList,
+        from list: GroceryList,
+        skippingDuplicates: Bool = false,
+        context: ModelContext
+    ) {
+        var items = selectedItems(in: list)
+        if skippingDuplicates {
+            let duplicateIds = Set(GroceryItemService.duplicatesWhenMoving(items, to: target).map(\.id))
+            items.removeAll { duplicateIds.contains($0.id) }
+        }
+        guard !items.isEmpty else {
+            exitSelectionMode()
+            return
+        }
         guard showSaveFailureIfNeeded(GroceryItemService.assignItems(items, to: target, context: context)) else { return }
         exitSelectionMode()
         HapticsService.selection()

@@ -98,16 +98,22 @@ struct FocusedShoppingView: View {
         }
     }
 
+    /// Open items, plus just-checked ones still settling in place (see `CompletionSettler`).
     private var activeItems: [GroceryItem] {
-        scopedItems.filter { !$0.isCompleted }.sorted { $0.sortOrder < $1.sortOrder }
+        scopedItems
+            .filter { !$0.isCompleted || viewModel.completionSettler.contains($0) }
+            .sorted { $0.sortOrder < $1.sortOrder }
     }
 
     private var completedItems: [GroceryItem] {
-        scopedItems.filter { $0.isCompleted }.sorted { $0.sortOrder < $1.sortOrder }
+        scopedItems
+            .filter { $0.isCompleted && !viewModel.completionSettler.contains($0) }
+            .sorted { $0.sortOrder < $1.sortOrder }
     }
 
-    private var remainingCount: Int { activeItems.count }
-    private var pickedUpCount: Int { completedItems.count }
+    // Progress reflects the real state immediately, not the settling layout.
+    private var remainingCount: Int { scopedItems.filter { !$0.isCompleted }.count }
+    private var pickedUpCount: Int { scopedItems.filter(\.isCompleted).count }
 
     private var shoppingProgress: Double {
         let total = remainingCount + pickedUpCount
@@ -348,6 +354,7 @@ struct FocusedShoppingListContent: View {
                         ConfigurableItemRow(
                             item: item,
                             metadataMode: rowMetadataMode,
+                            isCompleted: item.isCompleted,
                             showsEditButton: false,
                             actions: actions
                         )
@@ -407,7 +414,7 @@ struct FocusedShoppingListContent: View {
     private var groupedActiveSections: [ShoppingSection] {
         switch mode.grouping {
         case .byCategory:
-            let groups = ListGroupingService.groupByCategory(items: activeItems, includeCompleted: false)
+            let groups = ListGroupingService.groupByCategory(items: activeItems, includeCompleted: true)
             if groups.count <= 1, groups.first?.id == activeItems.first?.categoryId {
                 return [ShoppingSection(id: "all", title: nil, items: activeItems)]
             }
@@ -417,7 +424,7 @@ struct FocusedShoppingListContent: View {
             let storeOrder = StoreService.allStores(context: modelContext).map(\.id)
             let groups = ListGroupingService.groupByStore(
                 items: activeItems,
-                includeCompleted: false,
+                includeCompleted: true,
                 storeOrder: storeOrder
             )
             if groups.count <= 1 {

@@ -20,7 +20,7 @@ struct AppRootView: View {
     @State private var pendingReplaceUndo: ListImportService.ReplaceUndo?
 
     private enum ImportMode {
-        case add
+        case add(skippingDuplicates: Bool)
         case replace
         case newList
     }
@@ -60,7 +60,12 @@ struct AppRootView: View {
                     items: items,
                     destinationListName: destinationList?.name,
                     destinationItemCount: destinationList?.totalItemCount ?? 0,
-                    onAdd: { applyImport(.add, items: items) },
+                    duplicateNames: destinationList.map {
+                        ListImportService.duplicates(in: items, against: $0).map(\.name)
+                    } ?? [],
+                    onAdd: { skipDuplicates in
+                        applyImport(.add(skippingDuplicates: skipDuplicates), items: items)
+                    },
                     onReplace: { applyImport(.replace, items: items) },
                     onCreateNew: { applyImport(.newList, items: items) }
                 )
@@ -101,8 +106,8 @@ struct AppRootView: View {
         defer { importCoordinator.clearPending() }
 
         switch (mode, destinationList) {
-        case (.add, let list?):
-            ListImportService.addItems(items, to: list, context: modelContext)
+        case (.add(let skippingDuplicates), let list?):
+            ListImportService.addItems(items, to: list, skippingDuplicates: skippingDuplicates, context: modelContext)
         case (.replace, let list?):
             let undo = ListImportService.replaceItems(items, in: list, context: modelContext)
             if !undo.removed.isEmpty {
