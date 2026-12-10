@@ -12,6 +12,10 @@ struct ListDetailHeader: View {
     var onToggleCompletedVisibility: () -> Void
     var onClearCompleted: () -> Void
     var onDeleteList: () -> Void
+    var canSelectItems: Bool = false
+    var canReorderItems: Bool = false
+    var onSelectItems: () -> Void = {}
+    var onReorderItems: () -> Void = {}
 
     @State private var showListOptions = false
 
@@ -48,7 +52,7 @@ struct ListDetailHeader: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("List options")
-                .accessibilityHint("Rename, delete, or manage completed items")
+                .accessibilityHint("Select, reorder, rename, delete, or manage completed items")
             }
 
             Menu {
@@ -76,6 +80,16 @@ struct ListDetailHeader: View {
             ListOptionsSheet(
                 showCompletedItems: showCompletedItems,
                 canClearCompleted: canClearCompleted,
+                canSelectItems: canSelectItems,
+                canReorderItems: canReorderItems,
+                onSelectItems: {
+                    showListOptions = false
+                    onSelectItems()
+                },
+                onReorderItems: {
+                    showListOptions = false
+                    onReorderItems()
+                },
                 onRename: {
                     showListOptions = false
                     onRenameList()
@@ -102,6 +116,10 @@ private struct ListOptionsSheet: View {
 
     let showCompletedItems: Bool
     let canClearCompleted: Bool
+    let canSelectItems: Bool
+    let canReorderItems: Bool
+    let onSelectItems: () -> Void
+    let onReorderItems: () -> Void
     let onRename: () -> Void
     let onToggleCompletedVisibility: () -> Void
     let onClearCompleted: () -> Void
@@ -111,6 +129,20 @@ private struct ListOptionsSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
+                    if canSelectItems {
+                        optionRow(
+                            title: "Select Items",
+                            systemImage: "checkmark.circle.badge.plus",
+                            action: onSelectItems
+                        )
+                    }
+                    if canReorderItems {
+                        optionRow(
+                            title: "Reorder Items",
+                            systemImage: "arrow.up.arrow.down",
+                            action: onReorderItems
+                        )
+                    }
                     optionRow(
                         title: "Rename list",
                         systemImage: "pencil",
@@ -158,6 +190,8 @@ private struct ListOptionsSheet: View {
     private var listOptionsSheetHeight: CGFloat {
         var rows: CGFloat = 3 // rename, completed visibility, delete
         if canClearCompleted { rows += 1 }
+        if canSelectItems { rows += 1 }
+        if canReorderItems { rows += 1 }
         return 56 + (rows * 52) + 24 // nav bar + rows + padding
     }
 

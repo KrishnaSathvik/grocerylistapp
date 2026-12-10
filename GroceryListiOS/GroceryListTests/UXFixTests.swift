@@ -95,4 +95,36 @@ final class UXFixTests: XCTestCase {
         }
         XCTAssertEqual(CategoryService.addCustomCategoryResult(label: "!!!", emoji: "cart", color: "#123456"), .invalid)
     }
+
+    // MARK: B-13 undo after multi-select delete
+
+    func testUndoAfterMultiDeleteRestoresEveryItem() throws {
+        let list = try XCTUnwrap(GroceryListService.createList(name: "Undo", context: context))
+        for name in ["milk", "eggs", "bread"] {
+            _ = GroceryItemService.addItems(name: name, to: list, context: context)
+        }
+        XCTAssertEqual(list.items.filter { !$0.isArchived }.count, 3)
+
+        let viewModel = ListDetailViewModel()
+        viewModel.enterSelectionMode()
+        for item in list.items { viewModel.toggleSelection(for: item) }
+        viewModel.deleteSelected(in: list, context: context)
+        XCTAssertEqual(list.items.filter { !$0.isArchived }.count, 0)
+        XCTAssertEqual(viewModel.undoSnapshots.count, 3)
+
+        viewModel.undoDelete(in: list, context: context)
+        XCTAssertEqual(Set(list.items.filter { !$0.isArchived }.map(\.name)), ["milk", "eggs", "bread"])
+        XCTAssertTrue(viewModel.undoSnapshots.isEmpty)
+    }
+
+    func testReorderMovesActiveItems() throws {
+        let list = try XCTUnwrap(GroceryListService.createList(name: "Order", context: context))
+        for name in ["apples", "bananas", "carrots"] {
+            _ = GroceryItemService.addItems(name: name, to: list, context: context)
+        }
+        let viewModel = ListDetailViewModel()
+        viewModel.moveActiveItems(in: list, from: IndexSet(integer: 2), to: 0, context: context)
+        let ordered = list.items.filter { !$0.isCompleted }.sorted { $0.sortOrder < $1.sortOrder }.map(\.name)
+        XCTAssertEqual(ordered.first, "carrots")
+    }
 }

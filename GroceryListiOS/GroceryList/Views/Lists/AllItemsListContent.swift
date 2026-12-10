@@ -31,12 +31,16 @@ struct AllItemsListContent: View {
                         item: item,
                         isSelectionMode: viewModel.isSelectionMode,
                         isSelected: viewModel.selectedItemIds.contains(item.id),
+                        isReorderMode: viewModel.isReorderMode,
                         actions: actions
                     )
                     .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                 }
+                .onMove(perform: viewModel.isReorderMode ? { source, destination in
+                    viewModel.moveActiveItems(in: list, from: source, to: destination, context: modelContext)
+                } : nil)
                 .deleteDisabled(true)
             } header: {
                 HStack {

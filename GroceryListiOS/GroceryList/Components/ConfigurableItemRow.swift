@@ -9,6 +9,7 @@ struct ConfigurableItemRow: View {
     var isCompleted: Bool = false
     var isSelectionMode: Bool = false
     var isSelected: Bool = false
+    var isReorderMode: Bool = false
     var showsEditButton: Bool = true
     let actions: ListItemRowActions
 
@@ -22,7 +23,7 @@ struct ConfigurableItemRow: View {
 
     var body: some View {
         SwipeToDeleteRow(
-            isEnabled: !isSelectionMode,
+            isEnabled: !isSelectionMode && !isReorderMode,
             onDelete: { actions.onDelete(item) }
         ) {
             ItemRow(

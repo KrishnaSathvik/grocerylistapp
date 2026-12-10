@@ -5,7 +5,9 @@ import SwiftData
 @MainActor
 final class ListDetailViewModel {
     var draftText = ""
-    var undoSnapshot: DeletedItemSnapshot?
+    /// Everything the current Undo restores; several items after a multi-select delete.
+    var undoSnapshots: [DeletedItemSnapshot] = []
+    var undoSnapshot: DeletedItemSnapshot? { undoSnapshots.last }
     var toastMessage: String?
     var editingItem: GroceryItem?
     var isPickedUpExpanded = true
@@ -55,10 +57,14 @@ final class ListDetailViewModel {
     }
 
     func undoDelete(in list: GroceryList, context: ModelContext) {
-        guard let snapshot = undoSnapshot else { return }
+        guard !undoSnapshots.isEmpty else { return }
         cancelUndoTimer()
-        guard showSaveFailureIfNeeded(GroceryItemService.restoreItem(snapshot, to: list, context: context)) else { return }
-        undoSnapshot = nil
+        var allRestored = true
+        for snapshot in undoSnapshots {
+            allRestored = GroceryItemService.restoreItem(snapshot, to: list, context: context) && allRestored
+        }
+        guard showSaveFailureIfNeeded(allRestored) else { return }
+        undoSnapshots = []
         toastMessage = nil
         HapticsService.undo()
     }
@@ -94,7 +100,7 @@ final class ListDetailViewModel {
 
     func showInfoToast(_ message: String) {
         cancelUndoTimer()
-        undoSnapshot = nil
+        undoSnapshots = []
         toastMessage = message
         undoDismissTask = Task {
             try? await Task.sleep(for: .seconds(2.5))
@@ -153,13 +159,11 @@ final class ListDetailViewModel {
 
     func deleteSelected(in list: GroceryList, context: ModelContext) {
         let items = selectedItems(in: list)
-        guard let last = items.last else { return }
-        for item in items.dropLast() {
-            _ = GroceryItemService.deleteItem(item, context: context)
-        }
-        let snapshot = GroceryItemService.deleteItem(last, context: context)
+        guard !items.isEmpty else { return }
+        // Undo must bring back every deleted item, not only the last (B-13).
+        let snapshots = items.map { GroceryItemService.deleteItem($0, context: context) }
         exitSelectionMode()
-        scheduleUndo(snapshot: snapshot, message: "Deleted \(items.count) item\(items.count == 1 ? "" : "s")")
+        scheduleUndo(snapshots: snapshots, message: "Deleted \(items.count) item\(items.count == 1 ? "" : "s")")
         HapticsService.delete()
     }
 
@@ -171,13 +175,17 @@ final class ListDetailViewModel {
     }
 
     private func scheduleUndo(snapshot: DeletedItemSnapshot, message: String) {
+        scheduleUndo(snapshots: [snapshot], message: message)
+    }
+
+    private func scheduleUndo(snapshots: [DeletedItemSnapshot], message: String) {
         cancelUndoTimer()
-        undoSnapshot = snapshot
+        undoSnapshots = snapshots
         toastMessage = message
         undoDismissTask = Task {
             try? await Task.sleep(for: .seconds(3.5))
             guard !Task.isCancelled else { return }
-            undoSnapshot = nil
+            undoSnapshots = []
             toastMessage = nil
         }
     }

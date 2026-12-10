@@ -54,25 +54,41 @@ struct ListDetailView: View {
                             HapticsService.selection()
                         },
                         onClearCompleted: { showClearCompletedAlert = true },
-                        onDeleteList: { showDeleteListAlert = true }
+                        onDeleteList: { showDeleteListAlert = true },
+                        canSelectItems: !isListEmpty,
+                        canReorderItems: activeItems.count > 1,
+                        onSelectItems: { viewModel.enterSelectionMode() },
+                        onReorderItems: { viewModel.enterReorderMode() }
                     )
 
-                    VStack(alignment: .leading, spacing: 6) {
-                        QuickAddBar(text: $viewModel.draftText, focus: $isQuickAddFocused, onSubmit: {
-                            viewModel.addItem(to: list, context: modelContext)
-                        })
+                    if viewModel.isSelectionMode || viewModel.isReorderMode {
+                        ListEditModeBar(
+                            title: editModeTitle,
+                            selectAllTitle: viewModel.isSelectionMode ? selectAllTitle : nil,
+                            onSelectAll: toggleSelectAll,
+                            onDone: {
+                                viewModel.exitSelectionMode()
+                                viewModel.exitReorderMode()
+                            }
+                        )
+                    } else {
+                        VStack(alignment: .leading, spacing: 6) {
+                            QuickAddBar(text: $viewModel.draftText, focus: $isQuickAddFocused, onSubmit: {
+                                viewModel.addItem(to: list, context: modelContext)
+                            })
 
-                        if isQuickAddFocused && viewModel.draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            QuickAddHelperText()
+                            if isQuickAddFocused && viewModel.draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                QuickAddHelperText()
+                                    .padding(.leading, 4)
+                                    .transition(.opacity.combined(with: .move(edge: .top)))
+                            }
+
+                            AddItemDetectionPreview(text: viewModel.draftText, modelContext: modelContext)
                                 .padding(.leading, 4)
-                                .transition(.opacity.combined(with: .move(edge: .top)))
+                                .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: viewModel.draftText)
                         }
-
-                        AddItemDetectionPreview(text: viewModel.draftText, modelContext: modelContext)
-                            .padding(.leading, 4)
-                            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: viewModel.draftText)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isQuickAddFocused)
                     }
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isQuickAddFocused)
                 }
                 .adaptiveHorizontalPadding()
                 .padding(.top, 8)
@@ -96,6 +112,7 @@ struct ListDetailView: View {
                     }
                     .listStyle(.insetGrouped)
                     .scrollContentBackground(.hidden)
+                    .environment(\.editMode, .constant(viewModel.isReorderMode ? .active : .inactive))
                 }
             }
         } bottomOverlay: {
@@ -129,6 +146,10 @@ struct ListDetailView: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: viewModel.isSelectionMode)
         .onAppear {
             ActiveListResolver.setActive(list)
+        }
+        .onDisappear {
+            viewModel.exitSelectionMode()
+            viewModel.exitReorderMode()
         }
         .toolbar(.hidden, for: .navigationBar)
         .adaptiveSheet(isPresented: $showShareSheet) {
@@ -199,6 +220,33 @@ struct ListDetailView: View {
         list.items.filter { !$0.isCompleted && !$0.isArchived }
     }
 
+    private var selectableItems: [GroceryItem] {
+        list.items.filter { !$0.isArchived && (viewModel.showCompletedItems || !$0.isCompleted) }
+    }
+
+    private var editModeTitle: String {
+        if viewModel.isReorderMode { return "Drag items to reorder" }
+        let count = viewModel.selectedItemIds.count
+        return count == 0 ? "Select items" : "\(count) selected"
+    }
+
+    private var allSelected: Bool {
+        !selectableItems.isEmpty && selectableItems.allSatisfy { viewModel.selectedItemIds.contains($0.id) }
+    }
+
+    private var selectAllTitle: String {
+        allSelected ? "Deselect All" : "Select All"
+    }
+
+    private func toggleSelectAll() {
+        if allSelected {
+            viewModel.selectedItemIds.removeAll()
+        } else {
+            viewModel.selectedItemIds = Set(selectableItems.map(\.id))
+        }
+        HapticsService.selection()
+    }
+
     private var completedItems: [GroceryItem] {
         list.items.filter { $0.isCompleted && !$0.isArchived }
     }
@@ -238,4 +286,38 @@ struct ListDetailView: View {
         ListDetailView(list: GroceryList(name: "Weekly Groceries"))
     }
     .modelContainer(try! ModelContainerSetup.makeContainer(inMemory: true))
+}
+
+/// Replaces the quick-add bar while selecting or reordering, so the way out ("Done")
+/// is always visible. Uses the existing type and colour tokens.
+private struct ListEditModeBar: View {
+    let title: String
+    let selectAllTitle: String?
+    let onSelectAll: () -> Void
+    let onDone: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(title)
+                .font(AppTypography.metadata.weight(.semibold))
+                .foregroundStyle(AppColors.inkSecondary)
+                .accessibilityAddTraits(.updatesFrequently)
+
+            Spacer(minLength: 8)
+
+            if let selectAllTitle {
+                Button(selectAllTitle, action: onSelectAll)
+                    .font(AppTypography.button)
+                    .foregroundStyle(AppColors.accentPrimary)
+                    .frame(minHeight: AppSpacing.minTapTarget)
+            }
+
+            Button("Done", action: onDone)
+                .font(AppTypography.button.weight(.semibold))
+                .foregroundStyle(AppColors.accentPrimary)
+                .frame(minHeight: AppSpacing.minTapTarget)
+        }
+        .padding(.horizontal, 4)
+        .frame(minHeight: 48)
+    }
 }
